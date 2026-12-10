@@ -4,18 +4,66 @@
 
 ---
 
-## 0. Việc mọi thành viên cần làm ngay khi nhận bàn giao
-1. Pull nhánh mới nhất từ repository và tạo nhánh làm việc riêng:
-   ```bash
-   git checkout -b develop/<ten_cua_ban>
-   ```
-2. Khởi tạo môi trường ảo và cài thư viện:
-   ```powershell
-   python -m venv .venv
-   .\.venv\Scripts\Activate.ps1
-   pip install -r requirements.txt
-   ```
-3. Đọc kỹ `docs/DATA_STANDARDS.md` và `docs/DATA_INSIGHTS.md` để nắm quy tắc **chống rò rỉ dữ liệu** và **đơn vị đánh giá Euro thực**.
+## 0. Hướng dẫn Git, Pull Request & Khởi tạo Môi trường (Bắt buộc đọc)
+
+### Quy tắc vàng về Git của nhóm
+- **`main` là nhánh chính thức chung:** Tuyệt đối **KHÔNG** commit hoặc push trực tiếp lên `main`.
+- **Luôn tách nhánh từ `main`:** Mọi thành viên tạo nhánh riêng tên `develop/<ten_cua_ban>` (ví dụ: `develop/an`, `develop/minh`), **KHÔNG** tách từ nhánh `develop/...` của người khác.
+- **Đưa code vào `main` qua Pull Request (PR):** Làm xong trên nhánh riêng → push lên GitHub → tạo PR gộp vào `main`.
+
+### Bước 1 — Lần đầu lấy code & tạo nhánh riêng
+```bash
+git clone git@github.com:aanrdanh/hust_it3190_intro_ml_and_dm.git
+# (Nếu chưa cài SSH key trên máy, dùng HTTPS:
+#  git clone https://github.com/aanrdanh/hust_it3190_intro_ml_and_dm.git)
+
+cd hust_it3190_intro_ml_and_dm
+git checkout main
+git pull origin main
+git checkout -b develop/<ten_cua_ban>
+```
+
+### Bước 2 — Khởi tạo môi trường `.venv` và cài thư viện
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+**Linux / macOS:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+### Bước 3 — Lưu & đẩy code hàng ngày (`add → commit → push`)
+```bash
+git status                              # Kiểm tra: KHÔNG được thấy .venv/ hay file log rác
+git add .
+git commit -m "feat(<track>): mo ta ngan gon thay doi"
+git push -u origin develop/<ten_cua_ban>
+```
+*(Từ lần push thứ 2 trở đi trên cùng nhánh, chỉ cần gõ `git push`.)*
+
+### Bước 4 — Tạo Pull Request (PR) trên GitHub để gộp vào `main`
+1. Mở trang repository trên GitHub → bấm nút **"Compare & pull request"** (hoặc tab **Pull requests** → **New pull request**).
+2. Kiểm tra kỹ hai ô nhánh ở phía trên phải đúng chiều:
+   `base: main` ← `compare: develop/<ten_cua_ban>`
+3. Điền tiêu đề + mô tả ngắn gọn bạn đã làm gì → bấm **"Create pull request"**.
+4. Nhờ thành viên khác (hoặc trưởng nhóm) kiểm tra nhanh → bấm **"Merge pull request"** → **"Confirm merge"**.
+
+### Bước 5 — Cập nhật code mới nhất từ `main` về nhánh của bạn
+Khi có người khác vừa merge PR vào `main`, hãy đồng bộ về nhánh của mình trước khi code tiếp:
+```bash
+git checkout main
+git pull origin main
+git checkout develop/<ten_cua_ban>
+git merge main
+```
+
+### Bước 6 — Đọc quy chuẩn dữ liệu trước khi viết code
+- Đọc kỹ `docs/DATA_STANDARDS.md` và `docs/DATA_INSIGHTS.md` để nắm quy tắc **chống rò rỉ dữ liệu** (`split-before-fit`) và **đơn vị đánh giá Euro thực**.
 
 ---
 

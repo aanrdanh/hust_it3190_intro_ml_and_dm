@@ -48,7 +48,7 @@ pip install -r requirements.txt
 
 ## 3. Quy tắc cộng tác & Chống rò rỉ dữ liệu
 
-1. **Nhánh làm việc:** Mỗi thành viên phát triển trên nhánh `develop/<tên>`, chỉ merge vào `main` sau khi kiểm tra chạy sạch.
+1. **Nhánh làm việc & Pull Request:** Mọi thành viên luôn tách nhánh từ `main` với tên `develop/<tên>` (không push trực tiếp lên `main`), và gộp code vào `main` qua Pull Request. Xem hướng dẫn từng lệnh Git & tạo PR chi tiết tại [docs/HANDOFF_GUIDE.md](docs/HANDOFF_GUIDE.md).
 2. **Bất biến dữ liệu thô:** Tuyệt đối **không chỉnh sửa tay** `data/raw/raw_players.csv` sau khi đóng băng.
 3. **Chia trước khi fit (Split-before-fit):** Mọi phép điền khuyết (imputation), chuẩn hóa (scaling), mã hóa (encoding) phải nằm trong `sklearn.Pipeline` / `ColumnTransformer` và **chỉ fit trên tập huấn luyện (`train`)**.
 4. **Đơn vị đánh giá thống nhất:** Khi biến đổi mục tiêu bằng `np.log1p(y)`, kết quả dự đoán bắt buộc quy đổi ngược bằng `np.expm1(y_pred)` trước khi tính MAE, RMSE, MAPE, $R^2$.
