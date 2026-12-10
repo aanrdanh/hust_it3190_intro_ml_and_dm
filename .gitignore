@@ -1,0 +1,25 @@
+# Môi trường Python & IDE
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+.ipynb_checkpoints/
+.pytest_cache/
+.vscode/
+.idea/
+
+# Hệ điều hành & logs
+.DS_Store
+Thumbs.db
+*.log
+.env
+
+# Checkpoint tạm thời khi crawl (không cần đẩy lên Git)
+data/raw/checkpoints/
+
+# Lưu ý quy chuẩn nhóm:
+# Các tệp dữ liệu đã chốt gồm data/raw/raw_players.csv, data/raw/metadata.json,
+# data/raw/qa_spotcheck_30.csv và data/processed/** (bao gồm splits/) ĐƯỢC theo dõi
+# trực tiếp trên Git (~1-2 MB) để toàn nhóm chỉ cần git pull và chạy ngay.

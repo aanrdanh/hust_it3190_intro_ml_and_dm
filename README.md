@@ -1,0 +1,61 @@
+# Dự án IT3190: Định giá Thị trường Cầu thủ Bóng đá (Football Player Market Valuation)
+
+Đồ án môn **Nhập môn Học máy và Khai phá dữ liệu (IT3190)** — Viện CNTT&TT (SOICT), Đại học Bách Khoa Hà Nội.
+
+Bài toán được xây dựng dưới dạng **hồi quy liên tục (continuous regression)** dự đoán giá trị chuyển nhượng thị trường (`market_value_eur`, đơn vị Euro) từ dữ liệu cầu thủ thu thập trực tiếp từ Transfermarkt trên 7 giải VĐQG châu Âu (`GB1`, `ES1`, `L1`, `IT1`, `FR1`, `NL1`, `PO1`) trong hai mùa giải `2025/26` và `2026/27`.
+
+---
+
+## 1. Cài đặt môi trường nhanh
+
+Yêu cầu Python 3.10+ (khuyến nghị tạo môi trường ảo `venv`):
+
+**Windows (PowerShell):**
+```powershell
+python -m venv .venv
+.\.venv\Scripts\Activate.ps1
+pip install -r requirements.txt
+```
+
+**Linux / macOS:**
+```bash
+python3 -m venv .venv
+source .venv/bin/activate
+pip install -r requirements.txt
+```
+
+---
+
+## 2. Cấu trúc thư mục
+
+| Đường dẫn | Vai trò |
+|---|---|
+| `data/raw/` | Dữ liệu thô cố định (`raw_players.csv`), `metadata.json` (SHA-256) và `qa_spotcheck_30.csv` |
+| `data/processed/` | Dữ liệu đặc trưng sạch (`features_players.csv`) và tập chỉ số chia cố định (`splits/`) |
+| `src/config.py` | Cấu hình tập trung: mã 7 giải đấu, đường dẫn, `RANDOM_SEED = 42`, ngưỡng QA |
+| `src/scraper.py` | Lớp `TransfermarktScraper` thu thập dữ liệu theo mô hình lai 5 giai đoạn |
+| `src/validate_raw.py` | Lớp `RawDataValidator` kiểm định chất lượng dữ liệu thô & xuất mẫu QA 30 cầu thủ |
+| `src/features.py` | Lớp `PlayerFeatureEngineer` làm sạch & tạo đặc trưng miền bóng đá (chống rò rỉ) |
+| `src/preprocessing.py` | `DatasetSplitter` (80/20 stratified + 5-fold CV) & `ValuationPreprocessor` (`sklearn.Pipeline`) |
+| `src/train.py` | Huấn luyện thang mô hình (IT3190 + Boosting) và nghiên cứu ablation `raw` vs `log1p(y)` |
+| `src/evaluate.py` | Đánh giá MAE, RMSE, MAPE, $R^2$ theo đơn vị Euro thực, SHAP và Top-10 sai số lớn nhất |
+| `src/predict.py` | Giao diện dòng lệnh (CLI) thử nghiệm dự đoán giá trị cầu thủ |
+| `docs/` | Tài liệu chuẩn hóa, từ điển dữ liệu, phân tích EDA, nhật ký sự cố và hướng dẫn bàn giao |
+| `notebooks/` | Sổ tay phân tích khám phá (EDA) và phân tích lỗi |
+| `report/figures/` | Biểu đồ xuất ra cho báo cáo và slide bảo vệ |
+
+---
+
+## 3. Quy tắc cộng tác & Chống rò rỉ dữ liệu
+
+1. **Nhánh làm việc:** Mỗi thành viên phát triển trên nhánh `develop/<tên>`, chỉ merge vào `main` sau khi kiểm tra chạy sạch.
+2. **Bất biến dữ liệu thô:** Tuyệt đối **không chỉnh sửa tay** `data/raw/raw_players.csv` sau khi đóng băng.
+3. **Chia trước khi fit (Split-before-fit):** Mọi phép điền khuyết (imputation), chuẩn hóa (scaling), mã hóa (encoding) phải nằm trong `sklearn.Pipeline` / `ColumnTransformer` và **chỉ fit trên tập huấn luyện (`train`)**.
+4. **Đơn vị đánh giá thống nhất:** Khi biến đổi mục tiêu bằng `np.log1p(y)`, kết quả dự đoán bắt buộc quy đổi ngược bằng `np.expm1(y_pred)` trước khi tính MAE, RMSE, MAPE, $R^2$.
+
+---
+
+## 4. Nguồn dữ liệu & Thư viện bên thứ ba (Trích dẫn theo Slide 9)
+
+- **Nguồn dữ liệu:** Transfermarkt (https://www.transfermarkt.com) — dữ liệu tự thu thập phục vụ mục đích học thuật.
+- **Thư viện Python sử dụng:** `pandas`, `numpy`, `scipy`, `scikit-learn`, `matplotlib`, `seaborn`, `beautifulsoup4`, `lxml`, `requests`, `tqdm`, `xgboost`, `lightgbm`, `shap`, `joblib`, `PyYAML`, `jupyterlab`, `pytest`.

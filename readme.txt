@@ -1,0 +1,97 @@
+================================================================================
+DO AN MON HOC IT3190 - NHAP MON HOC MAY VA KHAI PHA DU LIEU
+De tai: Dinh gia Thi truong Cau thu Bong da (Football Player Market Valuation)
+================================================================================
+
+1. GIOI THIEU BAI TOAN
+----------------------
+He thong du doan gia tri thi truong cua cau thu bong da (don vi: Euro) dua
+tren ho so ca nhan, thong tin hop dong, vi tri thi dau, suc manh cau lac bo
+(thu hang va diem so tai giai VDQG) va thanh tich thi dau trong hai mua giai
+2025/26 (da hoan thanh) va 2026/27 (tinh den thoi diem hien tai).
+
+2. YEU CAU MOI TRUONG & CAI DAT GOI PHAN MEM
+--------------------------------------------
+- Python >= 3.10
+- Thu vien chinh (xem chi tiet trong requirements.txt):
+  pandas, numpy, scipy, scikit-learn, matplotlib, seaborn, jupyterlab,
+  beautifulsoup4, lxml, requests, tqdm, xgboost, lightgbm, shap, joblib, pytest.
+
+Cach cai dat (Windows PowerShell):
+  python -m venv .venv
+  .\.venv\Scripts\Activate.ps1
+  pip install -r requirements.txt
+
+Cach cai dat (Linux / macOS):
+  python3 -m venv .venv
+  source .venv/bin/activate
+  pip install -r requirements.txt
+
+3. CAU TRUC MA NGUON (CAC LOP VA PHUONG THUC CHINH)
+---------------------------------------------------
+- src/config.py:
+  Chua hang so RANDOM_SEED=42, ma 7 giai dau (GB1, ES1, L1, IT1, FR1, NL1, PO1),
+  duong dan du lieu va nguong kiem dinh CHAT LUONG (QA_THRESHOLDS).
+
+- src/scraper.py -> Lop TransfermarktScraper:
+  + fetch_page(): Gui yeu cau HTTP kem User-Agent, do tre ngau nhien va retry.
+  + parse_league_table(): Thu thap bang xep hang 7 giai (thu hang, diem CLB).
+  + parse_club_squad(): Thu thap ho so va gia tri thi truong mua 2026/27.
+  + parse_club_performance(): Thu thap chi so thi dau cap CLB cho 26/27 & 25/26.
+  + parse_club_national_players(): Tham do so lan khoac ao DTQG cap CLB.
+  + parse_player_season_stats(): Bo sung chi so mua 25/26 cho cau thu moi chuyen den.
+  + merge_all_sources(), run(): Hop nhat du lieu va xuat raw_players.csv.
+
+- src/validate_raw.py -> Lop RawDataValidator:
+  + check_schema_and_duplicates(): Kiem tra cot bat buoc va trung lap player_id.
+  + check_completeness(): Kiem tra ty le thieu du lieu theo nguong.
+  + check_value_ranges(): Kiem tra mien gia tri hop le (tuoi, chieu cao, so phut).
+  + generate_spotcheck_sample(): Xuat 30 cau thu phan tang de QA thu cong.
+  + write_metadata(): Ghi SHA-256 va thong ke crawl vao metadata.json.
+
+- src/features.py -> Lop PlayerFeatureEngineer:
+  + clean_and_filter_target(): Giu nguyen raw, loai bo dong thieu target khi tao processed.
+  + add_temporal_features(): Tinh tuoi chinh xac, age_sq, so nam hop dong con lai.
+  + add_performance_rates(): Tinh chi so per-90 (xu ly cau thu 0 phut + co has_played_*).
+  + add_contextual_features(): Nhom vi tri (GK/DEF/MID/FWD), thu hang CLB, co Top-5.
+  + verify_no_leakage(): Kiem tra loai bo hoan toan dac trung gay ro ri.
+
+- src/preprocessing.py -> Lop DatasetSplitter & ValuationPreprocessor:
+  + DatasetSplitter.split_and_save(): Chia 80/20 phan tang va 5-fold CV co dinh.
+  + ValuationPreprocessor.build_pipeline(): Dong goi ColumnTransformer (chong ro ri).
+
+- src/train.py:
+  Huan luyen thang mo hinh (Dummy, Ridge/Lasso, KNN, SVR, DecisionTree/RF, MLP,
+  XGBoost, LightGBM) tren cung tap CV va thuc nghiem raw y vs log1p(y).
+
+- src/evaluate.py:
+  Tinh MAE, RMSE, MAPE, R^2 theo Euro thuc, ve bieu do SHAP va xuat Top-10 sai so.
+
+- src/predict.py:
+  CLI thu nghiem du doan gia tri cau thu tu tham so dau vao hoac file CSV mau.
+
+4. HUONG DAN CHAY TUNG BUOC
+---------------------------
+Buoc 1 - Thu thap du lieu tho:
+  python -m src.scraper
+
+Buoc 2 - Kiem dinh du lieu tho & tao danh sach QA 30 cau thu:
+  python -m src.validate_raw
+
+Buoc 3 - Tao dac trung & chia tap train/test/CV co dinh:
+  python -m src.features
+  python -m src.preprocessing
+
+Buoc 4 - Huan luyen & danh gia mo hinh (se hoan thien o Sprint 3-4):
+  python -m src.train
+  python -m src.evaluate
+
+Buoc 5 - Chay thu nghiem du doan (Demo CLI):
+  python -m src.predict --help
+
+5. TRICH DAN NGUON DU LIEU & THU VIEN
+-------------------------------------
+- Du lieu: Thu thap tu Transfermarkt (https://www.transfermarkt.com).
+- Thu vien: scikit-learn, pandas, numpy, scipy, matplotlib, seaborn,
+  beautifulsoup4, requests, lxml, xgboost, lightgbm, shap, joblib.
+================================================================================
