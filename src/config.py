@@ -9,7 +9,9 @@ PROJECT_ROOT: Path = Path(__file__).resolve().parent.parent
 # Thư mục dữ liệu và báo cáo
 DATA_DIR: Path = PROJECT_ROOT / "data"
 DATA_RAW_DIR: Path = DATA_DIR / "raw"
+TM_HTML_DIR: Path = DATA_RAW_DIR / "tm_html"
 CHECKPOINT_DIR: Path = DATA_RAW_DIR / "checkpoints"
+TM_MANIFEST_JSON: Path = CHECKPOINT_DIR / "tm_html_manifest.json"
 DATA_PROCESSED_DIR: Path = DATA_DIR / "processed"
 SPLITS_DIR: Path = DATA_PROCESSED_DIR / "splits"
 REPORT_DIR: Path = PROJECT_ROOT / "report"
@@ -28,6 +30,12 @@ PREV_SEASON: int = 2025     # Mùa 2025/26
 
 # Cấu hình 7 giải VĐQG châu Âu trên Transfermarkt
 TRANSFERMARKT_BASE_URL: str = "https://www.transfermarkt.com"
+
+# 5 giải đấu Top-5 châu Âu đang kích hoạt cho Sprint 1 (Kiến trúc 3: kho HTML thô)
+ACTIVE_LEAGUES: Tuple[str, ...] = ("GB1", "ES1", "L1", "IT1", "FR1")
+
+# Số đội mỗi giải mùa 2026/27 (dùng chuẩn hóa thứ hạng; không suy từ dữ liệu vì FR1 thiếu Paris FC)
+LEAGUE_N_CLUBS: Dict[str, int] = {"GB1": 20, "ES1": 20, "L1": 18, "IT1": 20, "FR1": 18}
 
 LEAGUES: Dict[str, Dict[str, Any]] = {
     "GB1": {
@@ -90,14 +98,15 @@ HTTP_HEADERS: Dict[str, str] = {
     ),
     "Accept-Language": "en-US,en;q=0.9",
 }
-REQUEST_DELAY_RANGE: Tuple[float, float] = (1.5, 3.0)
+REQUEST_DELAY_RANGE: Tuple[float, float] = (2.0, 5.0)
 REQUEST_TIMEOUT_SEC: int = 20
 MAX_RETRIES: int = 3
 RETRY_BACKOFF_BASE: float = 2.0
 
 # Ngưỡng kiểm định chất lượng dữ liệu thô (Cổng Ngày 1)
 QA_THRESHOLDS: Dict[str, Any] = {
-    "min_players": 3000,
+    # Điều chỉnh từ 3000 (7 giải) xuống 2200 cho Top-5 giải châu Âu (Kiến trúc 3)
+    "min_players": 2200,
     "min_target_non_null_rate": 0.92,
     "min_core_non_null_rate": 0.95,
     "age_range": (15, 45),
