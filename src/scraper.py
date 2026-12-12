@@ -1,5 +1,6 @@
 """Mô-đun trích xuất dữ liệu cầu thủ từ kho lưu trữ HTML thô Transfermarkt (Kiến trúc 3)."""
 
+import argparse
 from datetime import datetime, timezone
 import json
 import os
@@ -12,6 +13,7 @@ from urllib.parse import unquote, urljoin, urlparse
 from bs4 import BeautifulSoup
 import numpy as np
 import pandas as pd
+from tqdm import tqdm
 
 from src.config import (
     ACTIVE_LEAGUES,
@@ -19,6 +21,7 @@ from src.config import (
     CURRENT_SEASON,
     LEAGUES,
     PREV_SEASON,
+    RAW_PLAYERS_CSV,
     TM_HTML_DIR,
     TM_MANIFEST_JSON,
     TRANSFERMARKT_BASE_URL,
@@ -643,6 +646,61 @@ class TransfermarktScraper:
 
         return pd.DataFrame(rows)
 
+    @staticmethod
+    def _aggregate_performance(perf_df: pd.DataFrame, suffix: str) -> pd.DataFrame:
+        """Gộp chỉ số cầu thủ đá cho >=2 CLB trong cùng mùa (cộng dồn và bình quân gia quyền PPG)."""
+        count_cols = (
+            "in_squad",
+            "appearances",
+            "goals",
+            "assists",
+            "yellow_cards",
+            "second_yellow_cards",
+            "red_cards",
+            "subs_on",
+            "subs_off",
+            "minutes_played",
+        )
+        all_perf_cols = (
+            "in_squad",
+            "appearances",
+            "goals",
+            "assists",
+            "yellow_cards",
+            "second_yellow_cards",
+            "red_cards",
+            "subs_on",
+            "subs_off",
+            "ppg",
+            "minutes_played",
+        )
+        out_cols = ["player_id"] + [f"{col}_{suffix}" for col in all_perf_cols]
+        if perf_df is None or perf_df.empty:
+            return pd.DataFrame(columns=out_cols)
+
+        work = perf_df.copy()
+        work["player_id"] = work["player_id"].astype(str)
+        for col in count_cols:
+            work[col] = pd.to_numeric(work[col], errors="coerce").fillna(0.0)
+        work["ppg"] = pd.to_numeric(work["ppg"], errors="coerce")
+
+        valid_ppg = work["ppg"].notna() & (work["appearances"] > 0)
+        work["_ppg_weighted_num"] = np.where(valid_ppg, work["ppg"] * work["appearances"], 0.0)
+        work["_ppg_valid_apps"] = np.where(valid_ppg, work["appearances"], 0.0)
+
+        agg = work.groupby("player_id", as_index=False)[
+            list(count_cols) + ["_ppg_weighted_num", "_ppg_valid_apps"]
+        ].sum()
+        agg["ppg"] = np.where(
+            agg["_ppg_valid_apps"] > 0,
+            np.round(agg["_ppg_weighted_num"] / agg["_ppg_valid_apps"], 4),
+            np.nan,
+        )
+        agg = agg[["player_id"] + list(all_perf_cols)].rename(
+            columns={col: f"{col}_{suffix}" for col in all_perf_cols}
+        )
+        return agg[out_cols]
+
     def merge_all_sources(
         self,
         standings_df: pd.DataFrame,
@@ -650,26 +708,212 @@ class TransfermarktScraper:
         perf_2627_df: pd.DataFrame,
         perf_2526_df: pd.DataFrame,
     ) -> pd.DataFrame:
-        """Hợp nhất toàn bộ bảng thành tập raw_players theo lược đồ chuẩn hóa."""
-        # TODO (Core): Thực hiện join theo player_id / club_id và chuẩn hóa thứ tự cột.
-        raise NotImplementedError("Cần hoàn thiện ở Task 1.3 (Core logic — Mentee).")
+        """Hợp nhất toàn bộ bảng thành tập raw_players theo lược đồ chuẩn hóa 46 cột."""
+        perf_2627_agg = self._aggregate_performance(perf_2627_df, "2627")
+        perf_2526_agg = self._aggregate_performance(perf_2526_df, "2526")
 
-    def run(self, leagues: Optional[List[str]] = None) -> pd.DataFrame:
+        expected_columns = [
+            "player_id",
+            "player_url",
+            "scraped_at",
+            "name",
+            "position",
+            "date_of_birth",
+            "age",
+            "nationality",
+            "second_nationality",
+            "height_cm",
+            "foot",
+            "joined_date",
+            "contract_expiry_date",
+            "contract_expiry_year",
+            "is_on_loan",
+            "club_id",
+            "club_name",
+            "league_code",
+            "league_name",
+            "club_league_rank",
+            "club_points",
+            "club_matches_played",
+            "market_value_raw",
+            "market_value_eur",
+        ] + [c for c in perf_2627_agg.columns if c != "player_id"] + [
+            c for c in perf_2526_agg.columns if c != "player_id"
+        ]
+
+        if squads_df is None or squads_df.empty:
+            return pd.DataFrame(columns=expected_columns)
+
+        merged = squads_df.copy()
+        merged["player_id"] = merged["player_id"].astype(str)
+        merged["club_id"] = merged["club_id"].astype(str)
+
+        dup_count = int(merged.duplicated(subset=["player_id"]).sum())
+        if dup_count > 0:
+            print(
+                f"[TransfermarktScraper] Cảnh báo: loại {dup_count} dòng trùng player_id trong squads_df."
+            )
+            merged = merged.drop_duplicates(subset=["player_id"], keep="first")
+
+        if standings_df is not None and not standings_df.empty:
+            st_cols = standings_df[
+                ["club_id", "club_league_rank", "club_points", "club_matches_played"]
+            ].copy()
+            st_cols["club_id"] = st_cols["club_id"].astype(str)
+            st_cols = st_cols.drop_duplicates(subset=["club_id"], keep="first")
+            merged = merged.merge(st_cols, on="club_id", how="left")
+        else:
+            for col in ("club_league_rank", "club_points", "club_matches_played"):
+                merged[col] = np.nan
+
+        merged = merged.merge(perf_2627_agg, on="player_id", how="left")
+        merged = merged.merge(perf_2526_agg, on="player_id", how="left")
+        merged["scraped_at"] = self.manifest.get(
+            "generated_at", datetime.now(timezone.utc).isoformat()
+        )
+
+        merged = merged.reindex(columns=expected_columns)
+        merged = merged.sort_values(
+            by=["league_code", "club_league_rank", "club_id", "player_id"],
+            kind="mergesort",
+        ).reset_index(drop=True)
+        return merged
+
+    def run(
+        self,
+        leagues: Optional[List[str]] = None,
+        allow_incomplete: bool = False,
+        output_path: Optional[Path] = None,
+    ) -> pd.DataFrame:
         """Kiểm kê kho HTML thô và điều phối quy trình trích xuất ra data/raw/raw_players.csv."""
+        target_leagues = leagues or list(ACTIVE_LEAGUES)
         manifest = self.index_html_archive(save_manifest=True)
-        report = self.get_missing_report(leagues=leagues)
+        entries = manifest.get("entries", {})
+
+        initial_report = self.get_missing_report(leagues=target_leagues)
         print(
             f"[TransfermarktScraper] Đã lập chỉ mục {manifest['total_indexed']} tệp HTML "
             f"(chưa nhận diện: {manifest['unknown_count']}, cảnh báo: {manifest['warning_count']})."
         )
-        print(
-            f"[TransfermarktScraper] Còn thiếu {report['missing_standings_count']} tệp BXH "
-            f"trong nhóm {leagues or list(ACTIVE_LEAGUES)}."
+        if initial_report["missing_standings_count"] > 0:
+            for item in initial_report["missing_standings"]:
+                print(f"  [THIẾU BXH] {item['league_code']}: {item['url']}")
+            if not allow_incomplete:
+                raise FileNotFoundError(
+                    f"Thiếu {initial_report['missing_standings_count']} tệp BXH. "
+                    "Hãy lưu đủ tệp hoặc truyền --allow-incomplete."
+                )
+
+        standings_frames: List[pd.DataFrame] = []
+        for code in target_leagues:
+            if f"standings:{code}:{CURRENT_SEASON}" in entries:
+                standings_frames.append(self.parse_league_table(code, CURRENT_SEASON))
+        standings_df = (
+            pd.concat(standings_frames, ignore_index=True)
+            if standings_frames
+            else pd.DataFrame()
         )
-        # TODO (Core): Điều phối parse toàn bộ giải/CLB và ghi tệp đóng băng data/raw/raw_players.csv ở Task 1.3.
-        raise NotImplementedError("Cần hoàn thiện điều phối ở Task 1.3 (Core logic — Mentee).")
+
+        club_report = self.get_missing_report(
+            standings_df=standings_df, leagues=target_leagues
+        )
+        if club_report["missing_club_pages_count"] > 0:
+            print(
+                f"[TransfermarktScraper] Cảnh báo: thiếu {club_report['missing_club_pages_count']} "
+                "trang CLB:"
+            )
+            for item in club_report["missing_club_pages"]:
+                print(
+                    f"  [THIẾU CLB] {item['page_type']} club_id={item['club_id']} "
+                    f"season={item['season']} | {item['url']}"
+                )
+            if not allow_incomplete:
+                raise FileNotFoundError(
+                    f"Thiếu {club_report['missing_club_pages_count']} trang CLB. "
+                    "Hãy lưu đủ tệp hoặc truyền --allow-incomplete."
+                )
+
+        squad_frames: List[pd.DataFrame] = []
+        perf_2627_frames: List[pd.DataFrame] = []
+        perf_2526_frames: List[pd.DataFrame] = []
+
+        club_rows = list(standings_df.itertuples(index=False)) if not standings_df.empty else []
+        for row in tqdm(club_rows, desc="Đang phân tích CLB Top-5", unit="CLB"):
+            cid = str(row.club_id)
+            cname = str(row.club_name)
+            lcode = str(row.league_code)
+
+            if f"squad:{cid}:{CURRENT_SEASON}" in entries:
+                squad_frames.append(
+                    self.parse_club_squad(cid, cname, lcode, CURRENT_SEASON)
+                )
+            if f"performance:{cid}:{CURRENT_SEASON}" in entries:
+                perf_2627_frames.append(
+                    self.parse_club_performance(cid, CURRENT_SEASON)
+                )
+            if f"performance:{cid}:{PREV_SEASON}" in entries:
+                perf_2526_frames.append(
+                    self.parse_club_performance(cid, PREV_SEASON)
+                )
+
+        squads_df = pd.concat(squad_frames, ignore_index=True) if squad_frames else pd.DataFrame()
+        perf_2627_df = (
+            pd.concat(perf_2627_frames, ignore_index=True)
+            if perf_2627_frames
+            else pd.DataFrame()
+        )
+        perf_2526_df = (
+            pd.concat(perf_2526_frames, ignore_index=True)
+            if perf_2526_frames
+            else pd.DataFrame()
+        )
+
+        raw_df = self.merge_all_sources(
+            standings_df=standings_df,
+            squads_df=squads_df,
+            perf_2627_df=perf_2627_df,
+            perf_2526_df=perf_2526_df,
+        )
+
+        target_path = Path(output_path) if output_path is not None else RAW_PLAYERS_CSV
+        target_path.parent.mkdir(parents=True, exist_ok=True)
+        raw_df.to_csv(target_path, index=False, encoding="utf-8")
+
+        mv_rate = (
+            float(raw_df["market_value_eur"].notna().mean() * 100.0)
+            if len(raw_df)
+            else 0.0
+        )
+        print(
+            f"[TransfermarktScraper] Đã xuất {target_path}: "
+            f"{len(raw_df)} dòng x {len(raw_df.columns)} cột | "
+            f"{raw_df['league_code'].nunique()} giải | {raw_df['club_id'].nunique()} CLB | "
+            f"market_value_eur={mv_rate:.2f}% | trùng ID={int(raw_df['player_id'].duplicated().sum())}."
+        )
+        return raw_df
+
+
+def main() -> None:
+    """Điểm chạy dòng lệnh cho quy trình trích xuất dữ liệu thô Sprint 1."""
+    parser = argparse.ArgumentParser(
+        description="Trích xuất kho HTML Transfermarkt thành data/raw/raw_players.csv."
+    )
+    parser.add_argument(
+        "--leagues",
+        nargs="+",
+        default=None,
+        help="Danh sách mã giải (mặc định: 5 giải ACTIVE_LEAGUES).",
+    )
+    parser.add_argument(
+        "--allow-incomplete",
+        action="store_true",
+        help="Cho phép tiếp tục xuất CSV khi thiếu một phần trang CLB.",
+    )
+    args = parser.parse_args()
+
+    scraper = TransfermarktScraper()
+    scraper.run(leagues=args.leagues, allow_incomplete=args.allow_incomplete)
 
 
 if __name__ == "__main__":
-    scraper = TransfermarktScraper()
-    scraper.run()
+    main()

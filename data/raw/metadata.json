@@ -1,0 +1,130 @@
+{
+  "frozen_at": "2026-12-12T10:17:22.434282+00:00",
+  "raw_csv_path": "data/raw/raw_players.csv",
+  "file_size_bytes": 940990,
+  "sha256": "335f24fed9314372be066b0a314f79ef915e1096018f12f2dc139c6180c088f7",
+  "row_count": 2625,
+  "col_count": 46,
+  "qa_gate_passed": true,
+  "hard_errors": [],
+  "warnings": [
+    "Giải FR1 có 17/18 CLB (thiếu CLB đã ghi nhận khi trích xuất).",
+    "Cột tùy chọn 'second_nationality' có độ phủ 40.46% (<95%).",
+    "Cột tùy chọn 'contract_expiry_date' có độ phủ 94.93% (<95%).",
+    "Cột tùy chọn 'contract_expiry_year' có độ phủ 94.93% (<95%).",
+    "Cột tùy chọn 'ppg_2627' có độ phủ 88.61% (<95%).",
+    "Cột tùy chọn 'in_squad_2526' có độ phủ 82.78% (<95%).",
+    "Cột tùy chọn 'appearances_2526' có độ phủ 82.78% (<95%).",
+    "Cột tùy chọn 'goals_2526' có độ phủ 82.78% (<95%).",
+    "Cột tùy chọn 'assists_2526' có độ phủ 82.78% (<95%).",
+    "Cột tùy chọn 'yellow_cards_2526' có độ phủ 82.78% (<95%).",
+    "Cột tùy chọn 'second_yellow_cards_2526' có độ phủ 82.78% (<95%).",
+    "Cột tùy chọn 'red_cards_2526' có độ phủ 82.78% (<95%).",
+    "Cột tùy chọn 'subs_on_2526' có độ phủ 82.78% (<95%).",
+    "Cột tùy chọn 'subs_off_2526' có độ phủ 82.78% (<95%).",
+    "Cột tùy chọn 'ppg_2526' có độ phủ 77.10% (<95%).",
+    "Cột tùy chọn 'minutes_played_2526' có độ phủ 82.78% (<95%)."
+  ],
+  "per_league_summary": {
+    "GB1": {
+      "players": 548,
+      "clubs": 20,
+      "expected_clubs": 20,
+      "market_value_non_null_rate": 0.9964
+    },
+    "ES1": {
+      "players": 522,
+      "clubs": 20,
+      "expected_clubs": 20,
+      "market_value_non_null_rate": 0.9981
+    },
+    "L1": {
+      "players": 514,
+      "clubs": 18,
+      "expected_clubs": 18,
+      "market_value_non_null_rate": 0.9942
+    },
+    "IT1": {
+      "players": 578,
+      "clubs": 20,
+      "expected_clubs": 20,
+      "market_value_non_null_rate": 1.0
+    },
+    "FR1": {
+      "players": 463,
+      "clubs": 17,
+      "expected_clubs": 18,
+      "market_value_non_null_rate": 0.9719
+    }
+  },
+  "completeness_summary": {
+    "target_non_null_rate": 0.9928,
+    "core_min_non_null_rate": 1.0,
+    "rates": {
+      "player_id": 1.0,
+      "player_url": 1.0,
+      "scraped_at": 1.0,
+      "name": 1.0,
+      "position": 1.0,
+      "date_of_birth": 1.0,
+      "age": 1.0,
+      "nationality": 1.0,
+      "second_nationality": 0.4046,
+      "height_cm": 0.997,
+      "foot": 0.9939,
+      "joined_date": 0.9912,
+      "contract_expiry_date": 0.9493,
+      "contract_expiry_year": 0.9493,
+      "is_on_loan": 1.0,
+      "club_id": 1.0,
+      "club_name": 1.0,
+      "league_code": 1.0,
+      "league_name": 1.0,
+      "club_league_rank": 1.0,
+      "club_points": 1.0,
+      "club_matches_played": 1.0,
+      "market_value_raw": 1.0,
+      "market_value_eur": 0.9928,
+      "in_squad_2627": 1.0,
+      "appearances_2627": 1.0,
+      "goals_2627": 1.0,
+      "assists_2627": 1.0,
+      "yellow_cards_2627": 1.0,
+      "second_yellow_cards_2627": 1.0,
+      "red_cards_2627": 1.0,
+      "subs_on_2627": 1.0,
+      "subs_off_2627": 1.0,
+      "ppg_2627": 0.8861,
+      "minutes_played_2627": 1.0,
+      "in_squad_2526": 0.8278,
+      "appearances_2526": 0.8278,
+      "goals_2526": 0.8278,
+      "assists_2526": 0.8278,
+      "yellow_cards_2526": 0.8278,
+      "second_yellow_cards_2526": 0.8278,
+      "red_cards_2526": 0.8278,
+      "subs_on_2526": 0.8278,
+      "subs_off_2526": 0.8278,
+      "ppg_2526": 0.771,
+      "minutes_played_2526": 0.8278
+    }
+  },
+  "range_summary": {
+    "market_value_eur_min": 25000.0,
+    "market_value_eur_max": 220000000.0,
+    "age_min": 16,
+    "age_max": 41,
+    "height_cm_min": 163.0,
+    "height_cm_max": 206.0,
+    "negative_violations": {
+      "minutes_played_2627": 0,
+      "minutes_played_2526": 0,
+      "appearances_2627": 0,
+      "appearances_2526": 0
+    },
+    "hard_errors": [],
+    "warnings": []
+  },
+  "spotcheck_file": "data/raw/qa_spotcheck_30.csv",
+  "spotcheck_size": 30
+}
