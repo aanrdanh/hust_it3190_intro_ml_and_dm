@@ -61,11 +61,17 @@ Cach cai dat (Linux / macOS):
   + ValuationPreprocessor.build_pipeline(): Dong goi ColumnTransformer (chong ro ri).
 
 - src/train.py:
-  Huan luyen thang mo hinh (Dummy, Ridge/Lasso, KNN, SVR, DecisionTree/RF, MLP,
+  Huan luyen thang mo hinh (Dummy, Linear/Ridge/Lasso, KNN, SVR, DecisionTree/RF, MLP,
   XGBoost, LightGBM) tren cung tap CV va thuc nghiem raw y vs log1p(y).
+  + MODEL_SPECS: bang cau hinh mo hinh (ham tao, chuan hoa X?, chuan hoa y?).
+  + build_model(): Pipeline(ValuationPreprocessor + mo hinh); hoc tren log1p(y) qua
+    TransformedTargetRegressor nen predict() luon tra ve Euro.
+  + run_cv_ladder(): 5-fold CV co dinh tren tap train, tra fold_metrics/summary/oof.
+  + fit_final(): fit tren toan bo train, luu models/<ten>_<raw|log>.joblib.
 
 - src/evaluate.py:
-  Tinh MAE, RMSE, MAPE, R^2 theo Euro thuc, ve bieu do SHAP va xuat Top-10 sai so.
+  + compute_regression_metrics(): MAE, RMSE, MAPE, R^2 theo Euro thuc.
+  (SHAP va Top-10 sai so se hoan thien o Sprint 4 - Track 2 & 3.)
 
 - src/predict.py:
   CLI thu nghiem du doan gia tri cau thu tu tham so dau vao hoac file CSV mau.
@@ -82,9 +88,13 @@ Buoc 3 - Tao dac trung & chia tap train/test/CV co dinh:
   python -m src.features
   python -m src.preprocessing
 
-Buoc 4 - Huan luyen & danh gia mo hinh (se hoan thien o Sprint 3-4):
-  python -m src.train
-  python -m src.evaluate
+Buoc 4 - Huan luyen thang mo hinh tren 5-fold CV (chi dung tap train):
+  python -m src.train                                # tat ca mo hinh, ca raw va log1p(y)
+  python -m src.train --models ridge lgbm --target log
+  python -m src.train --fit-final xgb --target log   # luu mo hinh vao models/
+  -> report/cv_results.csv, report/cv_fold_metrics.csv, report/figures/09-10_*.png
+  -> report/cv_oof_predictions.csv (chi luu local)
+  Kiem thu: pytest -q tests/
 
 Buoc 5 - Chay thu nghiem du doan (Demo CLI):
   python -m src.predict --help

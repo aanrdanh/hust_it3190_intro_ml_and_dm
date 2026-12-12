@@ -16,12 +16,16 @@ DATA_PROCESSED_DIR: Path = DATA_DIR / "processed"
 SPLITS_DIR: Path = DATA_PROCESSED_DIR / "splits"
 REPORT_DIR: Path = PROJECT_ROOT / "report"
 FIGURES_DIR: Path = REPORT_DIR / "figures"
+MODELS_DIR: Path = PROJECT_ROOT / "models"  # gitignored: tạo lại bằng `python -m src.train --fit-final`
 
 # Đường dẫn các tệp chuẩn đầu ra
 RAW_PLAYERS_CSV: Path = DATA_RAW_DIR / "raw_players.csv"
 RAW_METADATA_JSON: Path = DATA_RAW_DIR / "metadata.json"
 QA_SPOTCHECK_CSV: Path = DATA_RAW_DIR / "qa_spotcheck_30.csv"
 FEATURES_PLAYERS_CSV: Path = DATA_PROCESSED_DIR / "features_players.csv"
+CV_RESULTS_CSV: Path = REPORT_DIR / "cv_results.csv"
+CV_FOLD_METRICS_CSV: Path = REPORT_DIR / "cv_fold_metrics.csv"
+CV_OOF_PREDICTIONS_CSV: Path = REPORT_DIR / "cv_oof_predictions.csv"  # gitignored, chỉ lưu local
 
 # Hằng số tái lập và mùa giải
 RANDOM_SEED: int = 42
