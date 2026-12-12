@@ -23,3 +23,7 @@ data/raw/checkpoints/
 # Các tệp dữ liệu đã chốt gồm data/raw/raw_players.csv, data/raw/metadata.json,
 # data/raw/qa_spotcheck_30.csv và data/processed/** (bao gồm splits/) ĐƯỢC theo dõi
 # trực tiếp trên Git (~1-2 MB) để toàn nhóm chỉ cần git pull và chạy ngay.
+
+# File hướng dẫn agent & nhật ký làm việc cá nhân (chỉ ở local)
+CLAUDE.local.md
+WORKLOG.local.md
