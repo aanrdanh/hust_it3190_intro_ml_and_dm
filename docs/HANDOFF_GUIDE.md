@@ -1,6 +1,6 @@
 # Hướng dẫn Bàn giao Công việc Nhóm (Handoff Guide)
 
-> **Trạng thái:** Khung bàn giao theo 4 Track độc lập (Sprint 0). Sẽ điền đầy đủ lệnh chạy cụ thể, đường dẫn artifact thực tế và kết quả benchmark khởi điểm vào cuối Ngày 2 để nhóm phân công tên người phụ trách ngay sau cuộc họp.
+> **Trạng thái (12/12/2026):** Đang triển khai **Sprint 1 — Thu thập dữ liệu thô** (`5/5` BXH Top-5 và toàn bộ `20/20` CLB Premier League `GB1` đã hoàn tất). Thành viên nhận gói thu thập HTML cho `ES1`, `L1`, `IT1`, `FR1` vui lòng xem ngay tại [`docs/SPRINT1_COLLECTION_HANDOFF.md`](SPRINT1_COLLECTION_HANDOFF.md) trước khi sang 4 Track mô hình hóa bên dưới.
 
 ---
 
