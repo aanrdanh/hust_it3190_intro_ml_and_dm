@@ -46,4 +46,35 @@
 
 ## 2. Dữ liệu Đặc trưng Đã xử lý (`data/processed/features_players.csv`)
 
-> *Sẽ cập nhật danh sách đầy đủ các đặc trưng phái sinh (`age_sq`, `contract_years_left`, `goals_per_90_*`, `assists_per_90_*`, `has_played_*`, `position_group`, `is_top5_league`, `club_points_per_match`, v.v.) sau khi chốt thiết kế `src/features.py` vào Ngày 2.*
+Sinh bởi `python -m src.features` (`PlayerFeatureEngineer`): **2606 dòng × 43 cột** (đã loại 19 dòng thiếu nhãn). Mốc thời gian là `scraped_at` (12/12/2026). Danh sách cột được khai báo ở `src/features.py` (`NUMERIC_FEATURES`, `FLAG_FEATURES`, `CATEGORICAL_FEATURES`) — mọi Track import từ đó.
+
+| Cột | Loại | Công thức / Ý nghĩa | Còn NaN? |
+|---|---|---|---|
+| `player_id` | khóa | Chỉ để tra cứu & nạp splits, **không đưa vào mô hình** | — |
+| `market_value_eur` | nhãn | Giá trị thị trường (€) | — |
+| `age_exact` | số | (scraped_at − date_of_birth) / 365,25 | — |
+| `age_sq` | số | (age_exact − 25)² — đường cong tăng-đỉnh-giảm cho mô hình tuyến tính | — |
+| `height_cm` | số | Chiều cao gốc | 7 dòng → Pipeline điền trung vị |
+| `contract_years_left` | số | (contract_expiry_date − scraped_at) / 365,25 | 132 dòng → Pipeline điền trung vị |
+| `tenure_years` | số | (scraped_at − joined_date) / 365,25 | 17 dòng → Pipeline điền trung vị |
+| `rank_pct` | số | (hạng − 1) / (số đội − 1), số đội lấy từ `LEAGUE_N_CLUBS` | — |
+| `club_ppm` | số | club_points / club_matches_played | — |
+| `minutes_per_club_match_2627` | số | phút 26/27 / số trận VĐQG CLB đã đá (phút tính mọi giải đấu nên có thể > 90) | — |
+| `in_squad_*`, `appearances_*`, `minutes_played_*`, `goals_*`, `assists_*` | số | Chỉ số gốc mỗi mùa (`_2627`, `_2526`); mùa 25/26 thiếu → 0 | — |
+| `ppg_*` | số | Điểm/trận của đội khi cầu thủ ra sân; 0 nếu không ra sân | — |
+| `goals_p90_*`, `assists_p90_*`, `ga_p90_*`, `cards_p90_*` | số | số đếm × 90 / max(phút, 90) — mẫu số tối thiểu 90 phút để tránh nhiễu khi đá rất ít | — |
+| `start_rate_*` | số | (appearances − subs_on) / appearances; 0 nếu không ra sân | — |
+| `is_on_loan` | cờ | 1 nếu đang được cho mượn | — |
+| `has_second_nat` | cờ | 1 nếu có quốc tịch phụ | — |
+| `contract_missing` | cờ | 1 nếu thiếu ngày hết hạn hợp đồng (chủ yếu CLB không công bố) | — |
+| `missing_2526` | cờ | 1 nếu không có số liệu 2025/26 (tân binh / đôn từ đội trẻ) | — |
+| `has_played_2526`, `has_played_2627` | cờ | 1 nếu số phút mùa đó > 0 | — |
+| `league_code` | phân loại | GB1/ES1/L1/IT1/FR1 | — |
+| `position_group` | phân loại | GK / DEF / MID / FWD (ánh xạ `POSITION_GROUPS`) | — |
+| `position` | phân loại | Vị trí chi tiết (13 giá trị) | — |
+| `foot` | phân loại | right / left / both | 14 dòng → Pipeline điền mode |
+| `nationality` | phân loại | 107 giá trị; Pipeline gộp hạng mục < 20 lần thành "infrequent" | — |
+
+**Đã bỏ khỏi bảng đặc trưng:** `player_url`, `scraped_at`, `market_value_raw` (cột cấm); `name`, `club_id`, `club_name`, `league_name` (định danh / trùng / dễ học thuộc CLB); các cột ngày gốc; `second_nationality` (→ `has_second_nat`); `is_top5_league` (luôn bằng 1 với 5 giải).
+
+**Tập chia (`python -m src.preprocessing`):** `splits/train_idx.csv` (2084), `splits/test_idx.csv` (522), `splits/cv_folds.csv` (`player_id, fold` 0–4) — lưu theo `player_id`, phân tầng 10 nhóm phân vị `log1p(y)`, seed 42. Nạp bằng `src.preprocessing.load_splits(df, SPLITS_DIR)`.

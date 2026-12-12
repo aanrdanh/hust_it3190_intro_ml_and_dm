@@ -64,6 +64,9 @@ Mỗi mùa có bộ **11 cột** sau trích xuất trực tiếp từ bảng `le
 1. **Thiếu `market_value_eur`:** Giữ nguyên trong `raw_players.csv`; loại bỏ khi tạo `features_players.csv` (vì không có nhãn mục tiêu cho học có giám sát) và ghi lại số lượng bị loại trong báo cáo audit.
 2. **Cầu thủ `0` phút thi đấu:** **Giữ lại** trong `features_players.csv`. Các chỉ số `/90` đặt bằng `0.0` (tránh chia cho 0 hoặc `NaN` giả) và bổ sung hai cờ nhị phân `has_played_2526`, `has_played_2627`.
 3. **Thủ môn (GK):** **Giữ chung** trong cùng tập dữ liệu với `position_group = 'GK'` cùng các chỉ số thi đấu dùng chung cấp CLB (`in_squad`, `appearances`, `minutes_played`, `ppg`), đồng thời ghi nhận việc thiếu số bàn thua / trận giữ sạch lưới là điểm mù dữ liệu đã biết.
+4. **Thiếu toàn bộ chỉ số mùa 2025/26 (~17%):** **Giữ lại** (không xóa dòng). Đây là tân binh từ ngoài 95 CLB hoặc cầu thủ đôn từ đội trẻ — thiếu có quy luật (MAR: AUC 0,84 khi đoán từ tuổi/thâm niên/cho mượn), xóa sẽ làm lệch mẫu về cầu thủ lớn tuổi. Điền `0` cho các chỉ số 25/26 và thêm cờ `missing_2526` (chiến lược S2, chọn qua so sánh 5-fold CV với 6 phương án khác).
+5. **Thiếu ngày hết hạn hợp đồng (~5%, tập trung ở 4 CLB Bundesliga không công bố):** để `NaN` ở `contract_years_left` cho Pipeline điền trung vị (fit trên train) kèm cờ `contract_missing`.
+6. **Chỉ số per-90 khi đá rất ít phút:** mẫu số tối thiểu 90 phút (`count × 90 / max(phút, 90)`).
 
 ---
 

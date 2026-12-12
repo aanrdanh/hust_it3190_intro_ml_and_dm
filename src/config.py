@@ -34,6 +34,9 @@ TRANSFERMARKT_BASE_URL: str = "https://www.transfermarkt.com"
 # 5 giải đấu Top-5 châu Âu đang kích hoạt cho Sprint 1 (Kiến trúc 3: kho HTML thô)
 ACTIVE_LEAGUES: Tuple[str, ...] = ("GB1", "ES1", "L1", "IT1", "FR1")
 
+# Số đội mỗi giải mùa 2026/27 (dùng chuẩn hóa thứ hạng; không suy từ dữ liệu vì FR1 thiếu Paris FC)
+LEAGUE_N_CLUBS: Dict[str, int] = {"GB1": 20, "ES1": 20, "L1": 18, "IT1": 20, "FR1": 18}
+
 LEAGUES: Dict[str, Dict[str, Any]] = {
     "GB1": {
         "name": "Premier League",
