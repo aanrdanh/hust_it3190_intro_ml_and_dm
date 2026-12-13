@@ -30,12 +30,13 @@ Cach cai dat (Linux / macOS):
 3. CAU TRUC MA NGUON (CAC LOP VA PHUONG THUC CHINH)
 ---------------------------------------------------
 - src/config.py:
-  Chua hang so RANDOM_SEED=42, ma 7 giai dau (GB1, ES1, L1, IT1, FR1, NL1, PO1),
-  duong dan du lieu va nguong kiem dinh CHAT LUONG (QA_THRESHOLDS).
+  Chua hang so RANDOM_SEED=42, ma giai dau: dang dung 5 giai Top-5 (ACTIVE_LEAGUES =
+  GB1, ES1, L1, IT1, FR1; NL1/PO1 co trong LEAGUES nhung bi loai vi gioi han thoi gian),
+  duong dan du lieu/bao cao/mo hinh va nguong kiem dinh CHAT LUONG (QA_THRESHOLDS).
 
 - src/scraper.py -> Lop TransfermarktScraper:
   + fetch_page(): Gui yeu cau HTTP kem User-Agent, do tre ngau nhien va retry.
-  + parse_league_table(): Thu thap bang xep hang 7 giai (thu hang, diem CLB).
+  + parse_league_table(): Thu thap bang xep hang cac giai (thu hang, diem CLB).
   + parse_club_squad(): Thu thap ho so va gia tri thi truong mua 2026/27.
   + parse_club_performance(): Thu thap chi so thi dau cap CLB cho 26/27 & 25/26.
   + parse_club_national_players(): Tham do so lan khoac ao DTQG cap CLB.
@@ -67,14 +68,20 @@ Cach cai dat (Linux / macOS):
   + build_model(): Pipeline(ValuationPreprocessor + mo hinh); hoc tren log1p(y) qua
     TransformedTargetRegressor nen predict() luon tra ve Euro.
   + run_cv_ladder(): 5-fold CV co dinh tren tap train, tra fold_metrics/summary/oof.
+  + PARAM_SPACES, tune_model(): RandomizedSearchCV tren dung 5 fold co dinh (xgb, lgbm).
   + fit_final(): fit tren toan bo train, luu models/<ten>_<raw|log>.joblib.
+  Mo hinh cuoi: xgb hoc tren log1p(y) (models/xgb_log.joblib).
 
 - src/evaluate.py:
   + compute_regression_metrics(): MAE, RMSE, MAPE, R^2 theo Euro thuc.
-  (SHAP va Top-10 sai so se hoan thien o Sprint 4 - Track 2 & 3.)
+  + shap_importance(), plot_shap(): SHAP (TreeExplainer) tren tap train, gop one-hot ve cot goc.
+  + predict_frame(), top_errors(): du doan + sai so tung cau thu, Top-k theo sai so tuyet doi / %.
+  + evaluate_on_test(): danh gia tap test MOT LAN (tu choi chay lai neu da co test_metrics.json).
 
 - src/predict.py:
-  CLI thu nghiem du doan gia tri cau thu tu tham so dau vao hoac file CSV mau.
+  + build_arg_parser(): tham so --player-id / --input-csv / --model / --output-csv.
+  + predict_players(): kiem tra du cot dac trung, tra du doan theo Euro.
+  + main(): in bang (trieu EUR) kem cot split (train = in-sample, test, new).
 
 4. HUONG DAN CHAY TUNG BUOC
 ---------------------------
@@ -96,7 +103,20 @@ Buoc 4 - Huan luyen thang mo hinh tren 5-fold CV (chi dung tap train):
   -> report/cv_oof_predictions.csv (chi luu local)
   Kiem thu: pytest -q tests/
 
-Buoc 5 - Chay thu nghiem du doan (Demo CLI):
+  Tinh chinh sieu tham so: python -m src.train --tune xgb lgbm   -> report/tuning_results.json
+
+Buoc 5 - EDA (tuy chon, da co san ket qua):
+  jupyter nbconvert --to notebook --execute --inplace notebooks/01_eda_and_data_audit.ipynb
+  -> report/figures/01-08_*.png, so lieu trong docs/DATA_INSIGHTS.md
+
+Buoc 6 - Giai thich & danh gia mo hinh cuoi:
+  python -m src.evaluate --shap      # SHAP tren train -> figures/11-12, report/shap_importance.csv
+  python -m src.evaluate             # tap test MOT LAN -> report/test_metrics.json, top10_errors.csv,
+                                     #   test_predictions.csv, figures/13 (chay lai bi tu choi)
+
+Buoc 7 - Chay thu nghiem du doan (Demo CLI):
+  python -m src.predict --player-id 326330 411975
+  python -m src.predict --input-csv <file cung dinh dang features_players.csv> --output-csv du_doan.csv
   python -m src.predict --help
 
 5. TRICH DAN NGUON DU LIEU & THU VIEN
