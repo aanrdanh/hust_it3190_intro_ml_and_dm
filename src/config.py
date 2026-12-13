@@ -25,6 +25,9 @@ QA_SPOTCHECK_CSV: Path = DATA_RAW_DIR / "qa_spotcheck_30.csv"
 FEATURES_PLAYERS_CSV: Path = DATA_PROCESSED_DIR / "features_players.csv"
 CV_RESULTS_CSV: Path = REPORT_DIR / "cv_results.csv"
 CV_FOLD_METRICS_CSV: Path = REPORT_DIR / "cv_fold_metrics.csv"
+TEST_METRICS_JSON: Path = REPORT_DIR / "test_metrics.json"  # tồn tại = tập test đã dùng (khóa chạy lại)
+TEST_PREDICTIONS_CSV: Path = REPORT_DIR / "test_predictions.csv"
+TOP_ERRORS_CSV: Path = REPORT_DIR / "top10_errors.csv"
 SHAP_IMPORTANCE_CSV: Path = REPORT_DIR / "shap_importance.csv"
 FINAL_MODEL_PATH: Path = MODELS_DIR / "xgb_log.joblib"  # mô hình chốt ở P4 (xem ISSUES_AND_SOLUTIONS)
 TUNING_RESULTS_JSON: Path = REPORT_DIR / "tuning_results.json"

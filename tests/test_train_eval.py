@@ -103,3 +103,42 @@ def test_plot_shap_writes_files(small_xgb, tmp_path):
     assert (tmp_path / "11_shap_summary.png").exists() and (tmp_path / "12_shap_importance.png").exists()
     assert (table["mean_abs_shap"] >= 0).all() and table["mean_abs_shap"].is_monotonic_decreasing
     assert "nationality" in set(table["feature"])  # one-hot đã gộp về cột gốc
+
+
+def test_top_errors_order():
+    from src.evaluate import top_errors
+
+    rng = np.random.default_rng(0)
+    y = rng.uniform(1e5, 1e8, 15)
+    yp = y * rng.uniform(0.2, 3.0, 15)
+    pred = pd.DataFrame({"player_id": [str(i) for i in range(15)], "y_true": y, "y_pred": yp,
+                         "abs_err": np.abs(y - yp), "pct_err": np.abs(y - yp) / y})
+    top = top_errors(pred)
+    assert len(top) == 10 and top["abs_err"].is_monotonic_decreasing
+    assert top_errors(pred, k=5, by="pct")["pct_err"].is_monotonic_decreasing
+    with pytest.raises(ValueError):
+        top_errors(pred, by="x")
+
+
+def test_test_eval_runs_once(tmp_path):
+    import json
+
+    import joblib
+
+    from src.evaluate import evaluate_on_test
+
+    feats = pd.read_csv(FEATURES_PLAYERS_CSV, dtype={"player_id": str})
+    train, test, _ = load_splits(feats, SPLITS_DIR)
+    model_path = tmp_path / "ridge_log.joblib"
+    joblib.dump(build_model("ridge", True).fit(train, train["market_value_eur"]), model_path)
+    out = tmp_path / "report"
+    metrics = evaluate_on_test(model_path, out_dir=out)
+    assert {"MAE", "RMSE", "MAPE", "R2"} <= set(metrics)
+    saved = (out / "test_metrics.json").read_text(encoding="utf-8")
+    pred = pd.read_csv(out / "test_predictions.csv", dtype={"player_id": str})
+    assert len(pred) == len(test) and set(pred["player_id"]) == set(test["player_id"])
+    assert set(pd.read_csv(out / "top10_errors.csv")["rank_by"]) == {"abs", "pct"}
+    with pytest.raises(RuntimeError, match="đã đánh giá"):
+        evaluate_on_test(model_path, out_dir=out)
+    assert (out / "test_metrics.json").read_text(encoding="utf-8") == saved
+    assert json.loads(saved)["model"] == "ridge_log.joblib"
