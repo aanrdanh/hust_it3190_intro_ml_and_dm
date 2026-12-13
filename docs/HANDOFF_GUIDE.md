@@ -1,6 +1,6 @@
 # Hướng dẫn Bàn giao Công việc Nhóm (Handoff Guide)
 
-> **Trạng thái (12/12/2026):** Đang triển khai **Sprint 1 — Thu thập dữ liệu thô** (`5/5` BXH Top-5 và toàn bộ `20/20` CLB Premier League `GB1` đã hoàn tất). Thành viên nhận gói thu thập HTML cho `ES1`, `L1`, `IT1`, `FR1` vui lòng xem ngay tại [`docs/SPRINT1_COLLECTION_HANDOFF.md`](SPRINT1_COLLECTION_HANDOFF.md) trước khi sang 4 Track mô hình hóa bên dưới.
+> **Trạng thái (14/12/2026):** Đã xong thu thập (5 giải Top-5, 2625 cầu thủ), đặc trưng + splits, thang mô hình + ablation, tinh chỉnh, SHAP, đánh giá test một lần, Top-10 lỗi và CLI (Track 1–3). Còn lại: QA 30 cầu thủ, báo cáo PDF và slide (Track 4). Lệnh chạy từng bước: `readme.txt` mục 4.
 
 ---
 
