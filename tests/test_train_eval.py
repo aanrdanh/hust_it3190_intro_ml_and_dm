@@ -67,3 +67,12 @@ def test_no_test_ids_used(ladder):
 def test_ridge_beats_dummy(ladder):
     mae = ladder["summary"].set_index("model")["MAE_mean"]
     assert mae["ridge"] < 0.8 * mae["dummy"]
+
+
+def test_tune_model_smoke():
+    from src.train import tune_model
+
+    res = tune_model("lgbm", n_iter=2)
+    assert {"model", "best_params", "best_mae", "cv_mae_default"} <= set(res)
+    assert all(k.startswith("regressor__model__") for k in res["best_params"])
+    assert np.isfinite(res["best_mae"]) and res["best_mae"] > 0

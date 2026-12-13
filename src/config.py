@@ -25,6 +25,7 @@ QA_SPOTCHECK_CSV: Path = DATA_RAW_DIR / "qa_spotcheck_30.csv"
 FEATURES_PLAYERS_CSV: Path = DATA_PROCESSED_DIR / "features_players.csv"
 CV_RESULTS_CSV: Path = REPORT_DIR / "cv_results.csv"
 CV_FOLD_METRICS_CSV: Path = REPORT_DIR / "cv_fold_metrics.csv"
+TUNING_RESULTS_JSON: Path = REPORT_DIR / "tuning_results.json"
 CV_OOF_PREDICTIONS_CSV: Path = REPORT_DIR / "cv_oof_predictions.csv"  # gitignored, chỉ lưu local
 
 # Hằng số tái lập và mùa giải

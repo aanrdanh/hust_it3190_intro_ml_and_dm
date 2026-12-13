@@ -1,0 +1,30 @@
+[
+  {
+    "model": "xgb",
+    "best_params": {
+      "regressor__model__colsample_bytree": 0.9868777594207296,
+      "regressor__model__learning_rate": 0.017091152151232268,
+      "regressor__model__max_depth": 5,
+      "regressor__model__min_child_weight": 10,
+      "regressor__model__n_estimators": 1000,
+      "regressor__model__reg_lambda": 9.25681899206688,
+      "regressor__model__subsample": 0.786705157299192
+    },
+    "best_mae": 4795451.6,
+    "cv_mae_default": 4770366.8
+  },
+  {
+    "model": "lgbm",
+    "best_params": {
+      "regressor__model__colsample_bytree": 0.9211423872974993,
+      "regressor__model__learning_rate": 0.028167878149748162,
+      "regressor__model__min_child_samples": 10,
+      "regressor__model__n_estimators": 600,
+      "regressor__model__num_leaves": 31,
+      "regressor__model__reg_lambda": 2.8480262754225194,
+      "regressor__model__subsample": 0.7306163075223342
+    },
+    "best_mae": 4730863.306710553,
+    "cv_mae_default": 4845713.347026982
+  }
+]

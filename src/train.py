@@ -7,6 +7,7 @@ Thêm / tinh chỉnh mô hình: sửa MODEL_SPECS (một dòng mỗi mô hình).
 """
 
 import argparse
+import json
 import time
 import warnings
 from typing import Any, Callable, Dict, List, Optional, Tuple
@@ -14,12 +15,14 @@ from typing import Any, Callable, Dict, List, Optional, Tuple
 import joblib
 import numpy as np
 import pandas as pd
+from scipy.stats import loguniform, uniform
 from lightgbm import LGBMRegressor
 from sklearn.compose import TransformedTargetRegressor
 from sklearn.dummy import DummyRegressor
 from sklearn.ensemble import RandomForestRegressor
 from sklearn.exceptions import ConvergenceWarning
 from sklearn.linear_model import Lasso, LinearRegression, Ridge
+from sklearn.model_selection import RandomizedSearchCV, cross_val_score
 from sklearn.neighbors import KNeighborsRegressor
 from sklearn.neural_network import MLPRegressor
 from sklearn.pipeline import Pipeline
@@ -37,12 +40,13 @@ from src.config import (
     MODELS_DIR,
     RANDOM_SEED,
     SPLITS_DIR,
+    TUNING_RESULTS_JSON,
 )
 from src.evaluate import compute_regression_metrics
 from src.features import CATEGORICAL_FEATURES, FLAG_FEATURES, NUMERIC_FEATURES, TARGET_COL
 from src.preprocessing import ValuationPreprocessor, load_splits
 
-# Tên -> (hàm tạo mô hình, chuẩn hóa cột số?, chuẩn hóa y?). Siêu tham số cố định hợp lý, chưa tinh chỉnh.
+# Tên -> (hàm tạo mô hình, chuẩn hóa cột số?, chuẩn hóa y?). Boosting đã tinh chỉnh (xem tuning_results.json).
 # SVR/MLP nhạy thang đo của y (y gốc ~1e7: SVR thành hằng số, MLP đoán 0; log y không chuẩn hóa: MLP ngoại suy
 # ra hàng tỷ €) nên y được StandardScaler trong từng fold — biến đổi tuyến tính, fit trên fold train, không rò rỉ.
 MODEL_SPECS: Dict[str, Tuple[Callable[[], Any], bool, bool]] = {
@@ -60,11 +64,25 @@ MODEL_SPECS: Dict[str, Tuple[Callable[[], Any], bool, bool]] = {
                                          random_state=RANDOM_SEED), False, False),
     "xgb": (lambda: XGBRegressor(n_estimators=600, learning_rate=0.05, max_depth=5, subsample=0.8,
                                  colsample_bytree=0.8, n_jobs=-1, random_state=RANDOM_SEED), False, False),
-    "lgbm": (lambda: LGBMRegressor(n_estimators=600, learning_rate=0.05, num_leaves=31,
-                                   subsample=0.8, subsample_freq=1, colsample_bytree=0.8,
+    # lgbm: tham số từ `--tune lgbm` (14/12, MAE CV 4.85 -> 4.73M€); xgb giữ nguyên vì tinh chỉnh không tốt hơn
+    "lgbm": (lambda: LGBMRegressor(n_estimators=600, learning_rate=0.028, num_leaves=31, min_child_samples=10,
+                                   subsample=0.73, subsample_freq=1, colsample_bytree=0.92, reg_lambda=2.85,
                                    n_jobs=-1, random_state=RANDOM_SEED, verbose=-1), False, False),
 }
 METRICS = ("MAE", "RMSE", "MAPE", "R2")
+
+# Không gian tìm siêu tham số (chỉ boosting; tiền tố trỏ tới mô hình bên trong TransformedTargetRegressor/Pipeline)
+_BOOST_COMMON = {
+    "n_estimators": [300, 600, 1000, 1500],
+    "learning_rate": loguniform(0.01, 0.1),
+    "subsample": uniform(0.6, 0.4),
+    "colsample_bytree": uniform(0.5, 0.5),
+    "reg_lambda": loguniform(0.1, 10),
+}
+PARAM_SPACES: Dict[str, Dict[str, Any]] = {
+    "xgb": {**_BOOST_COMMON, "max_depth": [3, 4, 5, 6, 8], "min_child_weight": [1, 3, 5, 10]},
+    "lgbm": {**_BOOST_COMMON, "num_leaves": [15, 31, 63], "min_child_samples": [5, 10, 20, 40]},
+}
 
 
 def build_model(name: str, use_log_target: bool) -> Any:
@@ -123,6 +141,26 @@ def run_cv_ladder(use_log_target: bool = False, models: Optional[List[str]] = No
     summary.columns = [f"{m}_{s}" for m, s in summary.columns]
     return {"fold_metrics": fold_metrics, "summary": summary.reset_index(),
             "oof": pd.concat(oof_rows, ignore_index=True)}
+
+
+def tune_model(name: str, n_iter: int = 20) -> Dict[str, Any]:
+    """Tìm siêu tham số ngẫu nhiên trên đúng 5 fold cố định (học log1p(y), chấm MAE theo Euro).
+
+    Lưu ý: chọn tham số trên cùng các fold nên MAE tốt nhất hơi lạc quan; tập test mới là thước đo độc lập.
+    """
+    train, cv = _load_train()
+    y = train[TARGET_COL].to_numpy(dtype=float)
+    space = {f"regressor__model__{k}": v for k, v in PARAM_SPACES[name].items()}
+    search = RandomizedSearchCV(build_model(name, use_log_target=True), space, n_iter=n_iter, cv=cv,
+                                scoring="neg_mean_absolute_error", random_state=RANDOM_SEED, n_jobs=1)
+    search.fit(train, y)
+    default_mae = -cross_val_score(build_model(name, use_log_target=True), train, y, cv=cv,
+                                   scoring="neg_mean_absolute_error").mean()
+    best = {k: (v.item() if hasattr(v, "item") else v) for k, v in search.best_params_.items()}
+    print(f"[train] tune {name}: MAE mặc định {default_mae / 1e6:.3f}M€ -> tốt nhất "
+          f"{-search.best_score_ / 1e6:.3f}M€ | {best}")
+    return {"model": name, "best_params": best, "best_mae": float(-search.best_score_),
+            "cv_mae_default": float(default_mae)}
 
 
 def fit_final(name: str, use_log_target: bool) -> Any:
@@ -210,7 +248,16 @@ def main() -> None:
                         help="Học trên y gốc, log1p(y), hay cả hai (ablation).")
     parser.add_argument("--fit-final", metavar="MODEL", choices=list(MODEL_SPECS), default=None,
                         help="Fit MODEL trên toàn bộ train và lưu vào models/ (không chạy CV).")
+    parser.add_argument("--tune", nargs="+", choices=list(PARAM_SPACES), default=None,
+                        help="Tìm siêu tham số (RandomizedSearchCV, 5 fold cố định) và ghi tuning_results.json.")
+    parser.add_argument("--n-iter", type=int, default=20, help="Số tổ hợp thử cho --tune.")
     args = parser.parse_args()
+
+    if args.tune:
+        results = [tune_model(m, args.n_iter) for m in args.tune]
+        TUNING_RESULTS_JSON.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
+        print(f"[train] Đã ghi {TUNING_RESULTS_JSON}")
+        return
 
     if args.fit_final:
         if args.target == "both":
