@@ -65,6 +65,19 @@ git merge main
 ### Bước 6 — Đọc quy chuẩn dữ liệu trước khi viết code
 - Đọc kỹ `docs/DATA_STANDARDS.md` và `docs/DATA_INSIGHTS.md` để nắm quy tắc **chống rò rỉ dữ liệu** (`split-before-fit`) và **đơn vị đánh giá Euro thực**.
 
+### Bước 7 — Khung huấn luyện dùng chung (đã có sẵn, dùng ngay)
+```bash
+python -m src.train                                  # 11 mô hình × {raw, log1p(y)} × 5 fold (~30 giây)
+python -m src.train --models ridge lgbm --target log # chạy tập con (ghi đè report/cv_*.csv)
+python -m src.train --fit-final xgb --target log     # fit trên toàn bộ train, lưu models/xgb_log.joblib
+pytest -q tests/                                     # 23 test
+```
+- **Thêm / tinh chỉnh mô hình:** sửa đúng 1 dòng trong `MODEL_SPECS` (`src/train.py`): `(hàm tạo mô hình, chuẩn hóa X?, chuẩn hóa y?)`.
+- **Không tự chia lại dữ liệu:** dùng `load_splits()`; `run_cv_ladder()` chỉ dùng tập train, **không chạm tập test**.
+- **Metric luôn theo Euro:** `use_log_target=True` bọc mô hình trong `TransformedTargetRegressor(log1p/expm1)` nên `predict()` trả về Euro.
+- **Kết quả mốc (chưa tinh chỉnh):** XGBoost-log MAE 4,77 tr€ (R² 0,761), LightGBM-log 4,85 tr€, Ridge-log 6,07 tr€, Dummy 11,18 tr€ — chi tiết `report/cv_results.csv`.
+- `report/cv_oof_predictions.csv` (dự đoán ngoài fold, chỉ local) dùng cho phân tích lỗi trên CV mà không cần tập test.
+
 ---
 
 ## Track 1: Baselines & Các mô hình thuộc chương trình IT3190

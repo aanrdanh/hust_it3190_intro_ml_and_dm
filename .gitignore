@@ -21,6 +21,10 @@ data/raw/checkpoints/
 # Các bản lưu HTML thô từ trình duyệt (~90 MB) chỉ dùng cục bộ để parse ra raw_players.csv
 data/raw/tm_html/
 
+# Mô hình đã huấn luyện (tạo lại bằng `python -m src.train --fit-final ...`) và dự đoán out-of-fold (chỉ local)
+models/
+report/cv_oof_predictions.csv
+
 # Lưu ý quy chuẩn nhóm:
 # Các tệp dữ liệu đã chốt gồm data/raw/raw_players.csv, data/raw/metadata.json,
 # data/raw/qa_spotcheck_30.csv và data/processed/** (bao gồm splits/) ĐƯỢC theo dõi
