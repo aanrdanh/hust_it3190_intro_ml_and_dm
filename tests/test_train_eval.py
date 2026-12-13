@@ -76,3 +76,30 @@ def test_tune_model_smoke():
     assert {"model", "best_params", "best_mae", "cv_mae_default"} <= set(res)
     assert all(k.startswith("regressor__model__") for k in res["best_params"])
     assert np.isfinite(res["best_mae"]) and res["best_mae"] > 0
+
+
+@pytest.fixture(scope="module")
+def small_xgb():
+    feats = pd.read_csv(FEATURES_PLAYERS_CSV, dtype={"player_id": str})
+    train, _, _ = load_splits(feats, SPLITS_DIR)
+    sub = train.iloc[:300]
+    return build_model("xgb", use_log_target=True).fit(sub, sub["market_value_eur"]), train.iloc[300:350]
+
+
+def test_shap_importance_shape(small_xgb):
+    from src.evaluate import shap_importance
+
+    model, X = small_xgb
+    values, X_t, names = shap_importance(model, X)
+    assert values.shape == (50, len(names)) == X_t.shape
+    assert np.isfinite(values).all()
+
+
+def test_plot_shap_writes_files(small_xgb, tmp_path):
+    from src.evaluate import plot_shap
+
+    model, X = small_xgb
+    table = plot_shap(model, X, tmp_path)
+    assert (tmp_path / "11_shap_summary.png").exists() and (tmp_path / "12_shap_importance.png").exists()
+    assert (table["mean_abs_shap"] >= 0).all() and table["mean_abs_shap"].is_monotonic_decreasing
+    assert "nationality" in set(table["feature"])  # one-hot đã gộp về cột gốc
