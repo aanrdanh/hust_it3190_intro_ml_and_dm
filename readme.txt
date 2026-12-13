@@ -34,14 +34,15 @@ Cach cai dat (Linux / macOS):
   GB1, ES1, L1, IT1, FR1; NL1/PO1 co trong LEAGUES nhung bi loai vi gioi han thoi gian),
   duong dan du lieu/bao cao/mo hinh va nguong kiem dinh CHAT LUONG (QA_THRESHOLDS).
 
-- src/scraper.py -> Lop TransfermarktScraper:
-  + fetch_page(): Gui yeu cau HTTP kem User-Agent, do tre ngau nhien va retry.
-  + parse_league_table(): Thu thap bang xep hang cac giai (thu hang, diem CLB).
-  + parse_club_squad(): Thu thap ho so va gia tri thi truong mua 2026/27.
-  + parse_club_performance(): Thu thap chi so thi dau cap CLB cho 26/27 & 25/26.
-  + parse_club_national_players(): Tham do so lan khoac ao DTQG cap CLB.
-  + parse_player_season_stats(): Bo sung chi so mua 25/26 cho cau thu moi chuyen den.
-  + merge_all_sources(), run(): Hop nhat du lieu va xuat raw_players.csv.
+- src/scraper.py -> Lop TransfermarktScraper (doc kho HTML Transfermarkt luu san, khong crawl truc tiep
+  vi Transfermarkt chan truy cap tu dong bang WAF):
+  + index_html_archive(), load_html(): Lap chi muc kho HTML (data/raw/tm_html/) va nap tung trang.
+  + generate_standings_urls(), generate_club_urls(), get_missing_report(): Danh sach trang can luu
+    va bao cao trang con thieu.
+  + parse_league_table(): Giai doan 1 - bang xep hang (club_id, hang, diem, so tran).
+  + parse_club_squad(): Giai doan 2 - doi hinh 2026/27, ho so ca nhan, gia tri thi truong.
+  + parse_club_performance(): Giai doan 3 - chi so thi dau cap CLB cho 2026/27 va 2025/26.
+  + merge_all_sources(), run(): Gop cau thu choi cho nhieu CLB, hop nhat 46 cot -> raw_players.csv.
 
 - src/validate_raw.py -> Lop RawDataValidator:
   + check_schema_and_duplicates(): Kiem tra cot bat buoc va trung lap player_id.
