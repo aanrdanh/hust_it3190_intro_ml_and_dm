@@ -31,7 +31,7 @@ Sai số trên test nằm trong khoảng dao động của CV, nên **không có
 | DEF | 178 | 4.22 | 29.8% |
 | GK | 60 | 2.06 | **41.8%** |
 
-- GB1 có MAE lớn nhất vì giá trị ở đây cao gấp khoảng 4 lần các giải khác. Tính theo **phần trăm** thì GB1 lại là giải dự đoán tốt nhất (27%).
+- GB1 có MAE lớn nhất vì giá trị ở đây cao hơn hẳn: trên tập test, giá trị trung bình của GB1 là 28,0 tr€, gấp 2,2–4 lần các giải khác (ES1 12,8; IT1 10,6; L1 8,1; FR1 6,9). Tính theo **phần trăm** thì GB1 lại là giải dự đoán tốt nhất (27%).
 - Thủ môn có sai số tuyệt đối nhỏ nhất, nhưng sai số phần trăm cao nhất. Lý do: số liệu ghi bàn và kiến tạo gần như vô nghĩa với thủ môn, mô hình chỉ còn dựa vào số phút thi đấu.
 
 **Co về trung bình theo mức giá** (trung vị tỷ số ŷ / y):
@@ -81,7 +81,7 @@ Có hai nguyên nhân:
 | 9 | Lasse Eickel | Paderborn (L1) | 18.8 | 0.15 | 0.75 | F: 0 phút cả hai mùa |
 | 10 | Matt Crooks | Hull City (GB1) | 32.9 | 1.0 | 4.09 | E |
 
-Các trường hợp ở bảng này có sai số tuyệt đối nhỏ (đều ≤ 4.6 tr€, trừ Mfuni là 24 tr€). Sai số phần trăm lớn chủ yếu vì **mẫu số rất nhỏ**: Transfermarkt có 35 cầu thủ định giá ≤ 100 nghìn €.
+Các trường hợp ở bảng này có sai số tuyệt đối nhỏ (đều ≤ 4.6 tr€, trừ Mfuni là 24 tr€). Sai số phần trăm lớn chủ yếu vì **mẫu số rất nhỏ**: toàn bộ dữ liệu có 35/2606 cầu thủ được định giá ≤ 100 nghìn €, trong đó 5 người thuộc tập test.
 
 ## 5. Chẩn đoán và hướng cải thiện
 

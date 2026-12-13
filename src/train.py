@@ -64,7 +64,7 @@ MODEL_SPECS: Dict[str, Tuple[Callable[[], Any], bool, bool]] = {
                                          random_state=RANDOM_SEED), False, False),
     "xgb": (lambda: XGBRegressor(n_estimators=600, learning_rate=0.05, max_depth=5, subsample=0.8,
                                  colsample_bytree=0.8, n_jobs=-1, random_state=RANDOM_SEED), False, False),
-    # lgbm: tham số từ `--tune lgbm` (14/12, MAE CV 4.85 -> 4.73M€); xgb giữ nguyên vì tinh chỉnh không tốt hơn
+    # lgbm: tham số từ `--tune lgbm` (14/12, MAE CV 4.85 -> 4.74M€ sau khi làm tròn tham số); xgb giữ nguyên vì tinh chỉnh không tốt hơn
     "lgbm": (lambda: LGBMRegressor(n_estimators=600, learning_rate=0.028, num_leaves=31, min_child_samples=10,
                                    subsample=0.73, subsample_freq=1, colsample_bytree=0.92, reg_lambda=2.85,
                                    n_jobs=-1, random_state=RANDOM_SEED, verbose=-1), False, False),
