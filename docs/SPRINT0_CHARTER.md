@@ -10,7 +10,7 @@ Thiết lập đầy đủ mục tiêu, tiêu chuẩn kỹ thuật, quy chuẩn 
 ## 2. Tuân thủ Tiêu chí Đánh giá IT3190 (Theo `L0-intro.pdf`)
 - **Mô hình gắn với nội dung môn học (Slide 4 & 6):** Ngoài `XGBoost` và `LightGBM`, thang mô hình bắt buộc phải có các phương pháp được giảng dạy trong IT3190: `Linear/Ridge/Lasso Regression`, `KNN`, `Decision Tree / Random Forest`, `SVR`, và `MLP (Neural Network)` cùng baseline `DummyRegressor`.
 - **Hồ sơ nộp bài (Slide 8):** Có `readme.txt` chi tiết, cấu trúc mã nguồn rõ ràng theo lớp và phương thức, nhật ký các vấn đề/khó khăn và cách giải quyết (`docs/ISSUES_AND_SOLUTIONS.md`).
-- **Hệ thống thử nghiệm & Trích dẫn (Slide 9):** Có CLI thử nghiệm (`src/predict.py`) và ghi rõ nguồn dữ liệu, thư viện bên thứ ba trong cả `README.md` và báo cáo.
+- **Hệ thống thử nghiệm & Trích dẫn (Slide 9):** Có CLI thử nghiệm (`src/predict.py`) và ghi rõ nguồn dữ liệu, thư viện bên thứ ba trong cả `readme.txt` và báo cáo.
 
 ---
 
