@@ -4,7 +4,7 @@
 
 Bài toán được xây dựng dưới dạng **hồi quy liên tục (continuous regression)** dự đoán giá trị chuyển nhượng thị trường (`market_value_eur`, đơn vị Euro) từ dữ liệu cầu thủ thu thập trực tiếp từ Transfermarkt trên **5 giải VĐQG Top-5 châu Âu** (`GB1`, `ES1`, `L1`, `IT1`, `FR1`; 2606 cầu thủ có nhãn) trong hai mùa giải `2025/26` và `2026/27`. Thiết kế ban đầu (Sprint 0) gồm thêm `NL1` và `PO1`, nhưng hai giải này bị loại khỏi đợt thu thập vì giới hạn thời gian (`config.ACTIVE_LEAGUES`).
 
-**Kết quả chính:** mô hình cuối XGBoost học trên `log1p(y)`. Trên tập test (522 cầu thủ, đánh giá một lần): MAE **4,56 tr€**, RMSE 9,93 tr€, R² **0,799**; baseline Dummy có MAE 11,18 tr€. Chi tiết: `report/error_analysis.md`.
+**Kết quả chính:** mô hình cuối XGBoost học trên `log1p(y)`. Trên tập test (522 cầu thủ; đánh giá lại một lần sau khi sửa lỗi dữ liệu `is_on_loan`, mô hình giữ nguyên): MAE **4,54 tr€**, RMSE 9,91 tr€, R² **0,800**; baseline Dummy có MAE 11,18 tr€. Chi tiết: `report/error_analysis.md`.
 
 ---
 

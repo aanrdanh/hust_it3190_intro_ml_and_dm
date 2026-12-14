@@ -1,6 +1,6 @@
 # Hướng dẫn Bàn giao Công việc Nhóm (Handoff Guide)
 
-> **Trạng thái (14/12/2026):** Đã xong thu thập (5 giải Top-5, 2625 cầu thủ), đặc trưng + splits, thang mô hình + ablation, tinh chỉnh, SHAP, đánh giá test một lần, Top-10 lỗi và CLI (Track 1–3). Còn lại: QA 30 cầu thủ, báo cáo PDF và slide (Track 4). Lệnh chạy từng bước: `readme.txt` mục 4.
+> **Trạng thái (14/12/2026):** Đã xong thu thập (5 giải Top-5, 2625 cầu thủ), đặc trưng + splits, thang mô hình + ablation, tinh chỉnh, SHAP, đánh giá test, Top-10 lỗi và CLI (Track 1–3); QA 30/30 sau khi sửa cờ `is_on_loan` và chạy lại scraper; báo cáo Word/PDF (Track 4). Còn lại: slide. Lệnh chạy từng bước: `readme.txt` mục 4.
 
 ---
 

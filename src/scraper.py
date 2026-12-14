@@ -461,20 +461,14 @@ class TransfermarktScraper:
 
     @staticmethod
     def _detect_is_on_loan(td_player: Any, td_signed_from: Any) -> bool:
-        """Kiểm tra cờ cho mượn từ icon/thuộc tính title mà không lưu chuỗi phí chuyển nhượng."""
-        attrs: List[str] = []
-        for el in td_player.select("[title], [class]"):
-            if el.get("title"):
-                attrs.append(str(el.get("title")))
-            if el.get("class"):
-                attrs.append(" ".join(el.get("class", [])))
+        """Cờ cho mượn: chỉ nhận title/alt BẮT ĐẦU bằng "On loan from"/"Leihe von"/"ausgeliehen von".
+
+        Không nhận "Returned after loan spell ..." (cầu thủ vừa HẾT hạn cho mượn) — lỗi QA 14/12/2026.
+        """
+        texts: List[str] = [str(el.get("title")) for el in td_player.select("[title]")]
         for el in td_signed_from.select("[title], [alt]"):
-            if el.get("title"):
-                attrs.append(str(el.get("title")))
-            if el.get("alt"):
-                attrs.append(str(el.get("alt")))
-        joined = " ".join(attrs).lower()
-        return any(token in joined for token in ("loan", "leih"))
+            texts += [str(el.get(a)) for a in ("title", "alt") if el.get(a)]
+        return any(re.match(r"\s*(on loan from|leihe von|ausgeliehen von)\b", t, re.I) for t in texts)
 
     def parse_league_table(self, league_code: str, season: int) -> pd.DataFrame:
         """Giai đoạn 1: Phân tích bảng xếp hạng giải đấu (club_id, club_slug, hạng, điểm, số trận)."""
@@ -784,8 +778,13 @@ class TransfermarktScraper:
         leagues: Optional[List[str]] = None,
         allow_incomplete: bool = False,
         output_path: Optional[Path] = None,
+        snapshot_at: Optional[str] = None,
     ) -> pd.DataFrame:
-        """Kiểm kê kho HTML thô và điều phối quy trình trích xuất ra data/raw/raw_players.csv."""
+        """Kiểm kê kho HTML thô và điều phối quy trình trích xuất ra data/raw/raw_players.csv.
+
+        snapshot_at: mốc thời điểm chụp kho HTML (ISO 8601) ghi vào cột scraped_at; mặc định là giờ chạy.
+        Dùng khi chạy lại trên kho cũ để tuổi/hợp đồng/thâm niên vẫn tính theo ngày lưu trang.
+        """
         target_leagues = leagues or list(ACTIVE_LEAGUES)
         manifest = self.index_html_archive(save_manifest=True)
         entries = manifest.get("entries", {})
@@ -875,6 +874,8 @@ class TransfermarktScraper:
             perf_2526_df=perf_2526_df,
         )
 
+        if snapshot_at:
+            raw_df["scraped_at"] = snapshot_at
         target_path = Path(output_path) if output_path is not None else RAW_PLAYERS_CSV
         target_path.parent.mkdir(parents=True, exist_ok=True)
         raw_df.to_csv(target_path, index=False, encoding="utf-8")
@@ -909,10 +910,15 @@ def main() -> None:
         action="store_true",
         help="Cho phép tiếp tục xuất CSV khi thiếu một phần trang CLB.",
     )
+    parser.add_argument(
+        "--snapshot-at",
+        default=None,
+        help="Mốc thời điểm chụp kho HTML (ISO 8601) ghi vào scraped_at; mặc định là giờ chạy.",
+    )
     args = parser.parse_args()
 
     scraper = TransfermarktScraper()
-    scraper.run(leagues=args.leagues, allow_incomplete=args.allow_incomplete)
+    scraper.run(leagues=args.leagues, allow_incomplete=args.allow_incomplete, snapshot_at=args.snapshot_at)
 
 
 if __name__ == "__main__":
