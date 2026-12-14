@@ -1,6 +1,6 @@
 """Kiểm thử sửa lỗi cờ is_on_loan (QA 14/12/2026): "Returned after loan spell" KHÔNG phải đang cho mượn.
 
-Lớp 1 (HTML mẫu) chạy ở mọi máy; lớp 2 (94 trang đội hình thật) tự bỏ qua nếu không có data/raw/tm_html/.
+HTML mẫu và raw chạy ở mọi máy; test tái lập raw từ kho HTML tự bỏ qua nếu không có data/raw/tm_html/.
 """
 
 from pathlib import Path
@@ -46,35 +46,24 @@ def test_signed_from_column_loan_title():
 HAS_HTML = TM_HTML_DIR.exists() and any(TM_HTML_DIR.rglob("*.html"))
 
 
-@pytest.fixture(scope="module")
-def loan_status():
-    from src.loan_status import build_loan_status
+def test_raw_loan_flags_fixed():
+    """raw_players.csv (tạo lại 14/12/2026) có cờ đúng: 229 đang cho mượn; mẫu QA khớp Transfermarkt."""
+    raw = pd.read_csv(RAW_PLAYERS_CSV, dtype={"player_id": str})
+    assert int(raw["is_on_loan"].sum()) == 229
+    flag = raw.set_index("player_id")["is_on_loan"]
+    assert not flag["971570"] and not flag["1178721"] and flag["368891"]  # Endrick, Bauzà, Theate
 
-    return build_loan_status(TM_HTML_DIR)
+
+SNAPSHOT_AT = "2026-12-12T07:58:57.048702+00:00"  # thời điểm chụp kho HTML gốc
 
 
 @pytest.mark.skipif(not HAS_HTML, reason="Không có kho HTML data/raw/tm_html/.")
-def test_loan_fix_on_real_archive(loan_status):
-    raw = pd.read_csv(RAW_PLAYERS_CSV, dtype={"player_id": str})
-    m = raw.merge(loan_status, on="player_id", how="left", suffixes=("_old", "_new"))
-    assert len(loan_status) == loan_status["player_id"].nunique() == 2601  # 94 CLB (thiếu Arsenal)
-    assert int(loan_status["is_on_loan"].sum()) == 229
-    covered = m["is_on_loan_new"].notna()
-    old, new = m.loc[covered, "is_on_loan_old"].astype(bool), m.loc[covered, "is_on_loan_new"].astype(bool)
-    assert int((old & ~new).sum()) == 140      # chỉ True -> False
-    assert int((~old & new).sum()) == 0         # không có False -> True
-    # Mẫu QA: Endrick, Bauzà vừa hết hạn cho mượn; Theate đang được cho mượn
-    flag = loan_status.set_index("player_id")["is_on_loan"]
-    assert not flag["971570"] and not flag["1178721"] and flag["368891"]
-
-
-@pytest.mark.skipif(not HAS_HTML, reason="Không có kho HTML data/raw/tm_html/.")
-def test_apply_loan_status_only_changes_loan_flag(loan_status):
-    from src.loan_status import apply_loan_status
-
-    raw = pd.read_csv(RAW_PLAYERS_CSV, dtype={"player_id": str})
-    fixed = apply_loan_status(raw, loan_status)
-    assert fixed.drop(columns="is_on_loan").equals(raw.drop(columns="is_on_loan"))
-    assert int(fixed["is_on_loan"].sum()) == 229
-    arsenal = fixed["club_name"] == "Arsenal FC"   # không có trang đội hình -> giữ cờ gốc (đều False)
-    assert (fixed.loc[arsenal, "is_on_loan"] == raw.loc[arsenal, "is_on_loan"]).all()
+def test_scraper_rerun_reproduces_raw(tmp_path):
+    """Chạy lại scraper (đã sửa) trên kho đầy đủ với snapshot_at gốc -> ra đúng raw_players.csv."""
+    sc = TransfermarktScraper(manifest_path=tmp_path / "m.json", checkpoint_dir=tmp_path)
+    out = tmp_path / "raw.csv"
+    sc.run(allow_incomplete=True, output_path=out, snapshot_at=SNAPSHOT_AT)
+    new = pd.read_csv(out, dtype={"player_id": str})
+    assert (new["scraped_at"] == SNAPSHOT_AT).all()
+    assert int(new["is_on_loan"].sum()) == 229
+    assert new.equals(pd.read_csv(RAW_PLAYERS_CSV, dtype={"player_id": str}))

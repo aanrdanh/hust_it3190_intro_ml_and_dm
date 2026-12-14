@@ -169,14 +169,9 @@ class PlayerFeatureEngineer:
 
 
 if __name__ == "__main__":
-    from src.config import FEATURES_PLAYERS_CSV, LOAN_STATUS_CSV, RAW_PLAYERS_CSV
+    from src.config import FEATURES_PLAYERS_CSV, RAW_PLAYERS_CSV
 
     raw_df = pd.read_csv(RAW_PLAYERS_CSV, dtype={"player_id": str})
-    if LOAN_STATUS_CSV.exists():  # cờ is_on_loan đã sửa (python -m src.loan_status)
-        from src.loan_status import apply_loan_status
-
-        raw_df = apply_loan_status(raw_df, pd.read_csv(LOAN_STATUS_CSV, dtype={"player_id": str}))
-        print(f"[PlayerFeatureEngineer] Dùng is_on_loan đã sửa từ {LOAN_STATUS_CSV}")
     engineer = PlayerFeatureEngineer()
     features_df = engineer.transform(raw_df)
     FEATURES_PLAYERS_CSV.parent.mkdir(parents=True, exist_ok=True)

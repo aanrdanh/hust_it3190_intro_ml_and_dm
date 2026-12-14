@@ -23,7 +23,6 @@ RAW_PLAYERS_CSV: Path = DATA_RAW_DIR / "raw_players.csv"
 RAW_METADATA_JSON: Path = DATA_RAW_DIR / "metadata.json"
 QA_SPOTCHECK_CSV: Path = DATA_RAW_DIR / "qa_spotcheck_30.csv"
 FEATURES_PLAYERS_CSV: Path = DATA_PROCESSED_DIR / "features_players.csv"
-LOAN_STATUS_CSV: Path = DATA_PROCESSED_DIR / "loan_status.csv"  # cờ is_on_loan đã sửa (nhánh exp/loan-fix-b)
 CV_RESULTS_CSV: Path = REPORT_DIR / "cv_results.csv"
 CV_FOLD_METRICS_CSV: Path = REPORT_DIR / "cv_fold_metrics.csv"
 TEST_METRICS_JSON: Path = REPORT_DIR / "test_metrics.json"  # tồn tại = tập test đã dùng (khóa chạy lại)

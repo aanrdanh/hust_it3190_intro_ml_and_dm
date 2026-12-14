@@ -778,8 +778,13 @@ class TransfermarktScraper:
         leagues: Optional[List[str]] = None,
         allow_incomplete: bool = False,
         output_path: Optional[Path] = None,
+        snapshot_at: Optional[str] = None,
     ) -> pd.DataFrame:
-        """Kiểm kê kho HTML thô và điều phối quy trình trích xuất ra data/raw/raw_players.csv."""
+        """Kiểm kê kho HTML thô và điều phối quy trình trích xuất ra data/raw/raw_players.csv.
+
+        snapshot_at: mốc thời điểm chụp kho HTML (ISO 8601) ghi vào cột scraped_at; mặc định là giờ chạy.
+        Dùng khi chạy lại trên kho cũ để tuổi/hợp đồng/thâm niên vẫn tính theo ngày lưu trang.
+        """
         target_leagues = leagues or list(ACTIVE_LEAGUES)
         manifest = self.index_html_archive(save_manifest=True)
         entries = manifest.get("entries", {})
@@ -869,6 +874,8 @@ class TransfermarktScraper:
             perf_2526_df=perf_2526_df,
         )
 
+        if snapshot_at:
+            raw_df["scraped_at"] = snapshot_at
         target_path = Path(output_path) if output_path is not None else RAW_PLAYERS_CSV
         target_path.parent.mkdir(parents=True, exist_ok=True)
         raw_df.to_csv(target_path, index=False, encoding="utf-8")
@@ -903,10 +910,15 @@ def main() -> None:
         action="store_true",
         help="Cho phép tiếp tục xuất CSV khi thiếu một phần trang CLB.",
     )
+    parser.add_argument(
+        "--snapshot-at",
+        default=None,
+        help="Mốc thời điểm chụp kho HTML (ISO 8601) ghi vào scraped_at; mặc định là giờ chạy.",
+    )
     args = parser.parse_args()
 
     scraper = TransfermarktScraper()
-    scraper.run(leagues=args.leagues, allow_incomplete=args.allow_incomplete)
+    scraper.run(leagues=args.leagues, allow_incomplete=args.allow_incomplete, snapshot_at=args.snapshot_at)
 
 
 if __name__ == "__main__":
