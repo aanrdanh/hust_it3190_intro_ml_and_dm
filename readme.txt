@@ -88,6 +88,8 @@ Cach cai dat (Linux / macOS):
 ---------------------------
 Buoc 1 - Thu thap du lieu tho:
   python -m src.scraper
+  # Tai lap dung raw_players.csv hien tai (kho HTML luu 12/12, thieu trang doi hinh Paris FC):
+  python -m src.scraper --allow-incomplete --snapshot-at 2026-12-12T07:58:57.048702+00:00
 
 Buoc 2 - Kiem dinh du lieu tho & tao danh sach QA 30 cau thu:
   python -m src.validate_raw

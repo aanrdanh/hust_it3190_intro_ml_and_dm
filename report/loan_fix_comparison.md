@@ -62,10 +62,19 @@ Mọi Δ nhỏ hơn 1 std giữa các fold → không có thay đổi có ý ngh
 - Top-10 sai số tuyệt đối và phần trăm: **cùng tập cầu thủ**, thứ tự thay đổi.
 - SHAP: top-10 đặc trưng giữ nguyên thứ tự; `is_on_loan` hạng 23 → 22.
 
-## 4. Kiểm chứng khi có đủ HTML (5 trang BXH + Arsenal ngày 12/12)
+## 4. Kiểm chứng bằng chạy lại scraper (14/12/2026, đã có đủ HTML)
 
-1. Chạy lại `python -m src.scraper` (đã sửa) → `raw` mới chỉ được khác `raw` cũ ở 140 ô `is_on_loan`.
-2. `raw.is_on_loan` mới phải trùng 100% `data/processed/loan_status.csv`.
-3. Xoá `loan_status.csv`, chạy `features` → `features_players.csv` phải giống hệt bản trên nhánh này. Nếu đúng, kết quả mô hình không cần chạy lại.
+Kho HTML được bổ sung 5 trang BXH, trang đội hình và 2 trang thống kê Arsenal (cùng đợt lưu 11–12/12). Lệnh:
+`python -m src.scraper --allow-incomplete --snapshot-at 2026-12-12T07:58:57.048702+00:00`
+(`--snapshot-at` giữ mốc ngày lưu trang cho tuổi/hợp đồng/thâm niên; `--allow-incomplete` vì thiếu trang đội hình Paris FC — giống lần chạy gốc).
+
+| Kiểm tra (đặt trước) | Kết quả |
+|---|---|
+| `raw` mới chỉ khác `raw` cũ ở 140 ô `is_on_loan` (2625 dòng, 46 cột, cùng `player_id`) | ✅ |
+| `raw.is_on_loan` mới trùng 100% bản sửa tạm `loan_status.csv` | ✅ |
+| Bỏ `loan_status`, chạy `features` → `features_players.csv` giống hệt | ✅ giống từng byte; splits giống từng byte |
+| QA 30 cầu thủ | ✅ 30/30 (Endrick, Bauzà chuyển thành `match`) |
+
+Vì đặc trưng giống từng byte, mô hình, kết quả CV/test và SHAP ở trên **không cần chạy lại**. Lớp sửa tạm (`src/loan_status.py`, `loan_status.csv`) đã được xoá; pipeline trở lại một luồng duy nhất. `metadata.json`: SHA-256 `0e228c5fcf02b827…` (cũ `335f24fe…`). Test `test_scraper_rerun_reproduces_raw` chạy lại scraper và so với `raw_players.csv`.
 
 Số liệu "Trước" là bản trên `develop/cong` @ `bc90a65`.
