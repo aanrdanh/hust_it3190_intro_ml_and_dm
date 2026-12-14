@@ -3,6 +3,7 @@
 Ví dụ:
     python -m src.predict --player-id 418560 28003
     python -m src.predict --input-csv cau_thu_moi.csv --output-csv du_doan.csv
+    python -m src.predict --player-id 326330 --set date_of_birth=2004-05-17 goals_2627=10   # "nếu như"
 """
 
 import argparse
@@ -35,6 +36,12 @@ def build_arg_parser() -> argparse.ArgumentParser:
         "--player-id", nargs="+", default=None,
         help="Một hoặc nhiều player_id có trong features_players.csv.",
     )
+    parser.add_argument(
+        "--set", nargs="+", metavar="COT=GIA_TRI", default=None,
+        help="Dùng kèm --player-id: lấy hồ sơ THÔ của cầu thủ làm mẫu, sửa các cột thô theo ý "
+             "(vd. date_of_birth=2004-05-01 goals_2627=12 league_code=GB1 club_league_rank=3) "
+             "rồi tính lại đặc trưng và dự đoán. Tên cột theo data/raw/raw_players.csv.",
+    )
     parser.add_argument("--model", type=Path, default=FINAL_MODEL_PATH, help="Mô hình .joblib đã fit.")
     parser.add_argument("--output-csv", type=Path, default=None, help="Ghi kết quả ra CSV (tùy chọn).")
     return parser
@@ -52,6 +59,32 @@ def predict_players(model: Any, df: pd.DataFrame) -> pd.DataFrame:
     return out
 
 
+# Cột thô không đi vào đặc trưng (sửa cũng không đổi dự đoán) -> báo lỗi để người dùng không hiểu nhầm
+_IGNORED_RAW = {"name", "age", "contract_expiry_year", "club_id", "club_name", "league_name", "player_url"}
+
+
+def apply_overrides(raw_rows: pd.DataFrame, overrides: List[str]) -> pd.DataFrame:
+    """Sửa các cột thô theo 'cot=gia_tri' rồi tính lại đặc trưng bằng PlayerFeatureEngineer (dự đoán 'nếu như')."""
+    from src.features import PlayerFeatureEngineer
+
+    out = raw_rows.copy()
+    for item in overrides:
+        key, sep, val = item.partition("=")
+        if not sep or key not in out.columns or key == "player_id" or "market_value" in key:
+            raise ValueError(f"--set không hợp lệ: {item!r}. Dùng COT=GIA_TRI với COT là cột thô "
+                             f"(không phải player_id/market_value_*).")
+        if key in _IGNORED_RAW:
+            hint = " Dùng date_of_birth để đổi tuổi." if key == "age" else ""
+            raise ValueError(f"Cột {key!r} không được dùng làm đặc trưng nên sửa không có tác dụng.{hint}")
+        if pd.api.types.is_numeric_dtype(out[key]) and not pd.api.types.is_bool_dtype(out[key]):
+            try:
+                val = float(val)
+            except ValueError:
+                raise ValueError(f"Cột {key!r} cần giá trị số, nhận {val!r}.") from None
+        out[key] = val
+    return PlayerFeatureEngineer().transform(out)
+
+
 def main(argv: Optional[List[str]] = None) -> None:
     """Điểm vào chính của CLI thử nghiệm dự đoán."""
     parser = build_arg_parser()
@@ -66,6 +99,14 @@ def main(argv: Optional[List[str]] = None) -> None:
         if unknown:
             parser.error(f"player_id không có trong {FEATURES_PLAYERS_CSV.name}: {unknown}")
         df = feats.loc[args.player_id].reset_index()
+        if args.set:
+            raw = pd.read_csv(RAW_PLAYERS_CSV, dtype={"player_id": str}).set_index("player_id")
+            try:
+                df = apply_overrides(raw.loc[args.player_id].reset_index(), args.set)
+            except (ValueError, AssertionError) as err:
+                parser.error(str(err))
+    elif args.set:
+        parser.error("--set chỉ dùng kèm --player-id (cầu thủ mẫu).")
     else:
         path = Path(args.input_csv)
         if not path.exists():
@@ -80,7 +121,7 @@ def main(argv: Optional[List[str]] = None) -> None:
     # Cầu thủ thuộc tập train là dự đoán in-sample: ghi rõ để không hiểu nhầm là độ chính xác thật
     split_of = {pid: name for name in ("train", "test")
                 for pid in pd.read_csv(SPLITS_DIR / f"{name}_idx.csv", dtype=str)["player_id"]}
-    result["split"] = result["player_id"].map(split_of).fillna("new")
+    result["split"] = "custom" if args.set else result["player_id"].map(split_of).fillna("new")
 
     show = result.assign(predicted_M=result["predicted_value_eur"] / 1e6)
     if TARGET_COL in show:
@@ -93,6 +134,9 @@ def main(argv: Optional[List[str]] = None) -> None:
     cols = [c for c in ["player_id", "name", "club_name", "predicted_M", "actual_M", "split"] if c in show]
     print(show[cols].to_string(index=False, float_format=lambda v: f"{v:,.2f}"))
     print("(Đơn vị: triệu €. split=train là dự đoán in-sample, không phản ánh độ chính xác.)")
+    if args.set:
+        print(f"(split=custom: hồ sơ đã sửa {' '.join(args.set)}; actual_M là giá thật của cầu thủ mẫu "
+              "trước khi sửa, chỉ để so sánh.)")
     if args.output_csv:
         result.to_csv(args.output_csv, index=False)
         print(f"Đã ghi {args.output_csv}")

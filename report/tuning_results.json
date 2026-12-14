@@ -26,5 +26,16 @@
     },
     "best_mae": 4730863.306710553,
     "cv_mae_default": 4845713.347026982
+  },
+  {
+    "model": "rf",
+    "best_params": {
+      "regressor__model__n_estimators": 300,
+      "regressor__model__min_samples_leaf": 1,
+      "regressor__model__max_features": 1.0,
+      "regressor__model__max_depth": 20
+    },
+    "best_mae": 5630236.757146628,
+    "cv_mae_default": 5661110.229575758
   }
 ]
