@@ -82,6 +82,9 @@ _BOOST_COMMON = {
 PARAM_SPACES: Dict[str, Dict[str, Any]] = {
     "xgb": {**_BOOST_COMMON, "max_depth": [3, 4, 5, 6, 8], "min_child_weight": [1, 3, 5, 10]},
     "lgbm": {**_BOOST_COMMON, "num_leaves": [15, 31, 63], "min_child_samples": [5, 10, 20, 40]},
+    # Random Forest: mô hình tốt nhất trong chương trình IT3190 (L8), tinh chỉnh để so sánh với boosting
+    "rf": {"n_estimators": [300, 500, 800], "max_features": [0.2, 0.33, 0.5, 0.7, 1.0],
+           "min_samples_leaf": [1, 2, 4, 8], "max_depth": [None, 10, 20, 30]},
 }
 
 
@@ -254,7 +257,10 @@ def main() -> None:
     args = parser.parse_args()
 
     if args.tune:
-        results = [tune_model(m, args.n_iter) for m in args.tune]
+        # Gộp với kết quả cũ (theo tên mô hình) để tinh chỉnh mô hình này không xóa kết quả mô hình khác
+        old = json.loads(TUNING_RESULTS_JSON.read_text(encoding="utf-8")) if TUNING_RESULTS_JSON.exists() else []
+        new = [tune_model(m, args.n_iter) for m in args.tune]
+        results = [r for r in old if r["model"] not in args.tune] + new
         TUNING_RESULTS_JSON.write_text(json.dumps(results, indent=2, ensure_ascii=False), encoding="utf-8")
         print(f"[train] Đã ghi {TUNING_RESULTS_JSON}")
         return

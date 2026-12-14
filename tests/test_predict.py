@@ -49,3 +49,21 @@ def test_predict_missing_model(capsys, tmp_path):
     with pytest.raises(SystemExit):
         main(["--model", str(tmp_path / "none.joblib"), "--player-id", "1"])
     assert "--fit-final" in capsys.readouterr().err
+
+
+def test_predict_what_if_set(tmp_path):
+    """--set sửa hồ sơ thô rồi tính lại đặc trưng: già đi 8 tuổi thì giá dự đoán phải giảm."""
+    pid = "326330"
+    base, aged = tmp_path / "base.csv", tmp_path / "aged.csv"
+    main(["--player-id", pid, "--output-csv", str(base)])
+    main(["--player-id", pid, "--set", "date_of_birth=1989-05-12", "--output-csv", str(aged)])
+    b, a = pd.read_csv(base), pd.read_csv(aged)
+    assert a["split"].iloc[0] == "custom"
+    assert a["predicted_value_eur"].iloc[0] < b["predicted_value_eur"].iloc[0]
+
+
+@pytest.mark.parametrize("bad", ["age=30", "khong_co_cot=1", "goals_2627=abc", "market_value_eur=1"])
+def test_predict_what_if_invalid(bad, capsys):
+    with pytest.raises(SystemExit) as exc:
+        main(["--player-id", "326330", "--set", bad])
+    assert exc.value.code != 0 and bad.split("=")[0] in capsys.readouterr().err

@@ -1,0 +1,21 @@
+player_id,y_true,y_pred,abs_err,pct_err,name,position,club_name,league_code,position_group,age_exact,contract_years_left,tenure_years,in_squad_2627,appearances_2627,minutes_played_2627,minutes_played_2526,missing_2526,is_on_loan,rank_by,rank
+418560,2.2e+08,9.74321e+07,1.22568e+08,0.557127,Erling Haaland,Centre-Forward,Manchester City,GB1,FWD,26.3929,7.54825,4.44901,21,20,1753,4144,0,0,abs,1
+342229,2e+08,9.52004e+07,1.048e+08,0.523998,Kylian Mbappé,Centre-Forward,Real Madrid,ES1,FWD,27.9781,2.54894,2.44764,22,22,1895,3621,0,0,abs,2
+568177,1.1e+08,3.69503e+07,7.30497e+07,0.664088,Cole Palmer,Attacking Midfield,Chelsea FC,GB1,MID,24.6023,7.54825,3.27995,16,16,1369,2443,0,0,abs,3
+683840,1.5e+08,7.76692e+07,7.23308e+07,0.482205,Pedri,Central Midfield,FC Barcelona,ES1,MID,24.0465,3.54825,7.27721,21,21,1460,3094,0,0,abs,4
+567576,1.2e+08,6.53135e+07,5.46865e+07,0.455721,Elliot Anderson,Defensive Midfield,Manchester City,GB1,MID,24.0986,4.54757,0.388775,22,21,1624,4168,0,0,abs,5
+626724,1e+08,5.13073e+07,4.86927e+07,0.486927,João Pedro,Centre-Forward,Chelsea FC,GB1,FWD,25.2101,7.54825,1.44559,8,7,539,3694,0,0,abs,6
+955357,7e+07,2.69857e+07,4.30143e+07,0.614491,Junior Kroupi,Centre-Forward,AFC Bournemouth,GB1,FWD,20.4709,3.54825,1.85352,9,9,290,1839,0,0,abs,7
+517894,7.5e+07,3.20372e+07,4.29628e+07,0.572837,Matheus Cunha,Centre-Forward,Manchester United,GB1,FWD,27.5455,3.54825,1.44832,20,20,1197,2683,0,0,abs,8
+433177,1.1e+08,6.71563e+07,4.28437e+07,0.389488,Bukayo Saka,Right Winger,Arsenal FC,GB1,FWD,25.2676,3.54825,7.44969,12,11,737,3256,0,0,abs,9
+702869,5.5e+07,1.93702e+07,3.56298e+07,0.647814,Ismael Saibari,Attacking Midfield,FC Bayern Munich,L1,MID,25.87,4.54757,0.449008,14,14,638,0,1,0,abs,10
+1455732,25000,2.24545e+06,2.22045e+06,88.8178,Alejandro Santiago,Right Winger,RCD Espanyol Barcelona,ES1,FWD,19.5483,2.54894,0.128679,5,5,394,0,1,0,pct,1
+1354880,150000,2.14339e+06,1.99339e+06,13.2893,Nízar El Jmili,Left Winger,Villarreal CF,ES1,FWD,22.0315,3.54825,,14,3,100,0,1,0,pct,2
+1133430,50000,509927,459927,9.19854,Ibrahim Gomis,Goalkeeper,Olympique Marseille,FR1,GK,21.7303,1.54962,,3,0,0,0,1,0,pct,3
+1367596,150000,1.42859e+06,1.27859e+06,8.52396,Mamoudou Cissokho,Right Winger,AJ Auxerre,FR1,FWD,18.9788,2.54894,0.449008,3,2,103,29,0,0,pct,4
+814986,150000,1.40643e+06,1.25643e+06,8.37623,Albert Millgramm,Left Winger,SC Paderborn 07,L1,FWD,22.0808,,0.449008,1,1,45,0,1,0,pct,5
+590914,100000,885207,785207,7.85207,Bandiougou Fadiga,Attacking Midfield,FC Lorient,FR1,MID,25.9055,1.54962,2.32717,1,0,0,51,0,0,pct,6
+282939,700000,5.47498e+06,4.77498e+06,6.82139,Luke O'Nien,Centre-Back,Sunderland AFC,GB1,DEF,32.0575,0.54757,8.36961,22,15,1169,864,0,0,pct,7
+1049020,3e+06,1.88634e+07,1.58634e+07,5.28779,Stephen Mfuni,Centre-Back,Coventry City,GB1,DEF,18.8309,0.54757,0.284736,12,10,740,45,0,1,pct,8
+308431,200000,1.19653e+06,996530,4.98265,Dillon Phillips,Goalkeeper,Hull City,GB1,GK,31.5044,1.54962,1.44832,11,2,180,390,0,0,pct,9
+1018026,50000,253664,203664,4.07329,Ukko Happonen,Goalkeeper,Bologna FC 1909,IT1,GK,19.7509,1.54962,0.449008,10,0,0,0,0,0,pct,10

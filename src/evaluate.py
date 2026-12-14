@@ -173,7 +173,7 @@ def evaluate_on_test(model_path: Path, out_dir: Optional[Path] = None, force: bo
     return metrics
 
 
-def _plot_pred_vs_true(pred: pd.DataFrame, path: Path) -> None:
+def _plot_pred_vs_true(pred: pd.DataFrame, path: Path, model_label: str = "xgb-log") -> None:
     """Hình 13: giá trị thật vs dự đoán trên tập test (log-log, đường y = x), theo nhóm vị trí."""
     colors = dict(zip(["GK", "DEF", "MID", "FWD"], ["#257de0", "#f47230", "#00b894", "#f2a600"]))
     markers = dict(zip(colors, ["s", "o", "^", "D"]))
@@ -186,7 +186,7 @@ def _plot_pred_vs_true(pred: pd.DataFrame, path: Path) -> None:
     ax.plot(lim, lim, color="#191919", lw=1, label="y = ŷ")
     ax.set(xscale="log", yscale="log", xlim=lim, ylim=lim, xlabel="Giá trị thật (triệu €)",
            ylabel="Dự đoán (triệu €)")
-    ax.set_title("Tập test: thật vs dự đoán (xgb-log)", loc="left")
+    ax.set_title(f"Tập test: thật vs dự đoán ({model_label})", loc="left")
     ax.legend(frameon=False, title="Vị trí")
     ax.spines[["top", "right"]].set_visible(False)
     ax.grid(color="#e7e7e7")
@@ -204,26 +204,33 @@ def main() -> None:
     parser.add_argument("--model", type=Path, default=FINAL_MODEL_PATH, help="Đường dẫn mô hình .joblib.")
     parser.add_argument("--shap", action="store_true", help="Vẽ SHAP trên tập train (không đụng tập test).")
     parser.add_argument("--force", action="store_true", help="Cho phép đánh giá lại tập test (tránh dùng).")
+    parser.add_argument("--out-dir", type=Path, default=REPORT_DIR,
+                        help="Thư mục kết quả (mặc định report/). Mô hình phụ (vd. rf) dùng thư mục riêng, "
+                             "vd. report/rf, để không ghi đè kết quả mô hình cuối.")
     args = parser.parse_args()
     if not args.model.exists():
         parser.error(f"Không thấy {args.model}. Chạy: python -m src.train --fit-final xgb --target log")
     model = joblib.load(args.model)
+    out_dir = Path(args.out_dir)
+    fig_dir = FIGURES_DIR if out_dir.resolve() == REPORT_DIR.resolve() else out_dir
+    label = args.model.stem.replace("_", "-")
     if args.shap:
         train, _ = _load_features()
-        table = plot_shap(model, train, FIGURES_DIR)
-        table.to_csv(SHAP_IMPORTANCE_CSV, index=False, float_format="%.6g")
+        table = plot_shap(model, train, fig_dir)
+        table.to_csv(out_dir / SHAP_IMPORTANCE_CSV.name, index=False, float_format="%.6g")
         print(table.head(15).to_string(index=False))
-        print(f"[evaluate] Đã ghi 11_shap_summary.png, 12_shap_importance.png và {SHAP_IMPORTANCE_CSV.name}")
+        print(f"[evaluate] Đã ghi 11_shap_summary.png, 12_shap_importance.png vào {fig_dir} "
+              f"và {SHAP_IMPORTANCE_CSV.name} vào {out_dir}")
         return
 
     try:
-        metrics = evaluate_on_test(args.model, REPORT_DIR, force=args.force)
+        metrics = evaluate_on_test(args.model, out_dir, force=args.force)
     except RuntimeError as err:
         parser.error(str(err))
     print("[evaluate] Tập test: " + " | ".join(
         f"{k}={v / 1e6:.2f}M€" if k in ("MAE", "RMSE") else f"{k}={v:.3f}" for k, v in metrics.items()))
-    pred = pd.read_csv(TEST_PREDICTIONS_CSV, dtype={"player_id": str})
-    _plot_pred_vs_true(pred, FIGURES_DIR / "13_test_pred_vs_true.png")
+    pred = pd.read_csv(out_dir / TEST_PREDICTIONS_CSV.name, dtype={"player_id": str})
+    _plot_pred_vs_true(pred, fig_dir / "13_test_pred_vs_true.png", label)
     for col in ("league_code", "position_group"):
         g = pred.groupby(col).agg(n=("abs_err", "size"), MAE_M=("abs_err", lambda v: v.mean() / 1e6),
                                    median_pct_err=("pct_err", "median"))
