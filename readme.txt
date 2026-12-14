@@ -12,10 +12,8 @@ MỤC LỤC
   5. Hướng dẫn chạy chi tiết từng bước
   6. Chức năng dự đoán (CLI) và cách sử dụng
   7. Notebook tổng hợp
-  8. Lưu ý quan trọng và xử lý lỗi thường gặp
-  9. Cấu trúc thư mục và mã nguồn (các lớp, phương thức chính)
-  10. Quy tắc chống rò rỉ dữ liệu
-  11. Nguồn dữ liệu và thư viện bên thứ ba
+  8. Cấu trúc thư mục và mã nguồn
+  9. Nguồn dữ liệu và thư viện bên thứ ba
 
 File này dùng mã hóa UTF-8. Nếu tiếng Việt hiển thị lỗi, hãy mở bằng VS Code hoặc
 Notepad (Windows 10 trở lên).
@@ -293,141 +291,29 @@ Cách mở: jupyter lab notebooks/02_pipeline_end_to_end.ipynb, chọn kernel c�
 rồi Run All.
 
 
-8. LƯU Ý QUAN TRỌNG VÀ XỬ LÝ LỖI THƯỜNG GẶP
--------------------------------------------
-  Lỗi / tình huống                               Cách xử lý
-  ModuleNotFoundError: No module named 'src'     Chạy từ thư mục gốc, dạng python -m src.<module>
-  "Không thấy mô hình models/xgb_log.joblib"      Chạy bước 7 (--fit-final)
-  evaluate báo đã có test_metrics.json           Đúng thiết kế: tập test bị khóa, không dùng --force
-  'python' không được nhận diện (Linux)          Dùng python3, hoặc kích hoạt .venv trước
-  pytest bỏ qua (skip) test_predict              Chưa có mô hình: chạy bước 7
-  Lỡ chạy validate_raw                           git checkout -- data/raw/qa_spotcheck_30.csv
-  scraper báo thiếu trang                        Cần kho HTML data/raw/tm_html/; thêm --allow-incomplete
-  Tiếng Việt lỗi font trong hình                 Không ảnh hưởng kết quả; cài font DejaVu Sans
-
-Hằng số và đường dẫn: src/config.py.
-Đặc tả cột và quy tắc chống rò rỉ: docs/DATA_STANDARDS.md, docs/DATA_DICTIONARY.md.
-
-
-9. CẤU TRÚC THƯ MỤC VÀ MÃ NGUỒN
+8. CẤU TRÚC THƯ MỤC VÀ MÃ NGUỒN
 -------------------------------
-9.1 Thư mục
-  data/raw/            raw_players.csv (2625 x 46, không sửa tay), metadata.json (SHA-256),
-                       qa_spotcheck_30.csv (QA thủ công 30/30)
-  data/processed/      features_players.csv, splits/ (train_idx, test_idx, cv_folds)
-  src/                 mã nguồn pipeline (mô tả ở mục 9.2)
-  models/              mô hình .joblib (tạo bằng bước 7, không lưu trong git)
-  notebooks/           01_eda_and_data_audit.ipynb (EDA, hình 01-08),
-                       02_pipeline_end_to_end.ipynb (tổng hợp), defense_experiments.py
-  report/              BaoCao_IT3190.pdf/.docx, cv_results.csv, tuning_results.json,
-                       test_metrics.json, top10_errors.csv, shap_importance.csv,
-                       error_analysis.md, defense_experiments.md, figures/ (hình 01-13),
-                       rf/ (kết quả của Random Forest)
-  docs/                DATA_STANDARDS, DATA_DICTIONARY, DATA_INSIGHTS,
-                       ISSUES_AND_SOLUTIONS (khó khăn và cách giải quyết), HANDOFF_GUIDE
+  data/raw/            dữ liệu thô cố định (raw_players.csv), metadata.json, mẫu QA 30 cầu thủ
+  data/processed/      đặc trưng (features_players.csv) và các tập chia cố định (splits/)
+  src/                 mã nguồn pipeline:
+    config.py          hằng số, đường dẫn, RANDOM_SEED = 42, danh sách cột cấm rò rỉ
+    scraper.py         TransfermarktScraper: trích xuất kho HTML -> raw_players.csv
+    validate_raw.py    RawDataValidator: kiểm định dữ liệu thô
+    features.py        PlayerFeatureEngineer: làm sạch, tạo đặc trưng
+    preprocessing.py   DatasetSplitter (chia tập), ValuationPreprocessor (Pipeline tiền xử lý)
+    train.py           CV các mô hình, tinh chỉnh, fit mô hình cuối
+    evaluate.py        metric theo Euro, SHAP, đánh giá test, Top-10 lỗi
+    predict.py         CLI dự đoán
+  models/              mô hình .joblib (tạo bằng bước 7)
+  notebooks/           EDA (01), notebook tổng hợp (02), thí nghiệm bổ sung
+  report/              báo cáo PDF/Word, kết quả CV, tinh chỉnh, test, SHAP, hình (figures/), rf/
+  docs/                chuẩn dữ liệu, từ điển dữ liệu, nhật ký khó khăn và cách giải quyết
   tests/               kiểm thử pytest
-  requirements.txt     danh sách gói phần mềm
-
-9.2 Các lớp và phương thức chính
-- src/config.py:
-  Chứa:
-    + RANDOM_SEED = 42;
-    + mã giải đấu (ACTIVE_LEAGUES = GB1, ES1, L1, IT1, FR1; NL1/PO1 có trong
-      LEAGUES nhưng bị loại);
-    + đường dẫn dữ liệu, báo cáo, mô hình;
-    + ngưỡng kiểm định chất lượng (QA_THRESHOLDS);
-    + danh sách cột cấm rò rỉ (FORBIDDEN_LEAKY_COLUMNS).
-
-- src/scraper.py -> Lớp TransfermarktScraper
-  Đọc kho HTML lưu sẵn, không crawl trực tiếp vì Transfermarkt chặn truy cập tự động.
-  + index_html_archive(), load_html(): lập chỉ mục kho HTML và nạp từng trang.
-  + generate_standings_urls(), generate_club_urls(), get_missing_report():
-    danh sách trang cần lưu và báo cáo trang còn thiếu.
-  + parse_league_table(): giai đoạn 1, bảng xếp hạng (club_id, hạng, điểm, số trận).
-  + parse_club_squad(): giai đoạn 2, đội hình 2026/27, hồ sơ cá nhân, giá trị thị trường.
-  + parse_club_performance(): giai đoạn 3, chỉ số thi đấu 2026/27 và 2025/26.
-  + merge_all_sources(), run(): gộp cầu thủ chơi cho nhiều CLB, hợp nhất 46 cột
-    -> raw_players.csv.
-
-- src/validate_raw.py -> Lớp RawDataValidator
-  + check_schema_and_duplicates(): kiểm tra cột bắt buộc và trùng player_id.
-  + check_completeness(): kiểm tra tỷ lệ thiếu theo ngưỡng.
-  + check_value_ranges(): kiểm tra miền giá trị hợp lệ (tuổi, chiều cao, số phút).
-  + generate_spotcheck_sample(): xuất 30 cầu thủ phân tầng để QA thủ công.
-  + write_metadata(): ghi SHA-256 và thống kê vào metadata.json.
-
-- src/features.py -> Lớp PlayerFeatureEngineer
-  + clean_and_filter_target(): giữ nguyên raw, loại dòng thiếu nhãn khi tạo processed.
-  + add_temporal_features(): tuổi chính xác, age_sq, số năm hợp đồng còn lại, thời
-    gian ở CLB, cờ contract_missing.
-  + add_performance_rates(): chỉ số per-90, tỷ lệ đá chính (xử lý cầu thủ 0 phút
-    bằng cờ has_played_*).
-  + add_contextual_features(): nhóm vị trí (GK/DEF/MID/FWD), rank_pct, club_ppm,
-    cờ quốc tịch phụ.
-  + verify_no_leakage(): kiểm tra không còn cột rò rỉ.
-  + transform(): chạy toàn bộ chuỗi trên.
-  Đầu ra: 30 đặc trưng số + 6 cờ 0/1 + 5 đặc trưng phân loại.
-
-- src/preprocessing.py -> Lớp DatasetSplitter và ValuationPreprocessor
-  + DatasetSplitter.split_and_save(): chia 80/20 phân tầng theo mức giá và 5-fold CV
-    cố định.
-  + load_splits(): nạp train/test/fold từ splits/.
-  + ValuationPreprocessor.build_pipeline(): ColumnTransformer gồm:
-      số:         điền trung vị + chuẩn hóa;
-      phân loại:  điền mode + OneHotEncoder(min_frequency=20);
-      cờ:         giữ nguyên.
-    Chỉ fit trên train / fold train (chống rò rỉ).
-
-- src/train.py
-  Thang mô hình: Dummy, Linear/Ridge/Lasso, KNN, SVR, DecisionTree, Random Forest,
-  MLP (chương trình môn học) và XGBoost, LightGBM (đề xuất thêm).
-  + MODEL_SPECS: bảng cấu hình mô hình (hàm tạo, có chuẩn hóa X không, có chuẩn hóa
-    y không).
-  + build_model(): Pipeline(ValuationPreprocessor + mô hình). Khi học trên log1p(y)
-    thì bọc bằng TransformedTargetRegressor, nên predict() luôn trả về Euro.
-  + run_cv_ladder(): 5-fold CV cố định trên train; trả metric từng fold, bảng tổng
-    hợp và dự đoán out-of-fold.
-  + PARAM_SPACES, tune_model(): RandomizedSearchCV trên đúng 5 fold cố định
-    (rf, xgb, lgbm).
-  + fit_final(): fit trên toàn bộ train, lưu models/<tên>_<raw|log>.joblib.
-  Mô hình cuối: xgb học trên log1p(y). Mô hình tốt nhất trong chương trình: rf.
-
-- src/evaluate.py
-  + compute_regression_metrics(): MAE, RMSE, MAPE, R² theo Euro thực.
-  + shap_importance(), plot_shap(): SHAP (TreeExplainer) trên train, gộp one-hot về
-    cột gốc.
-  + predict_frame(), top_errors(): dự đoán, sai số từng cầu thủ, Top-k theo sai số
-    tuyệt đối / %.
-  + evaluate_on_test(): đánh giá tập test; từ chối chạy lại nếu đã có
-    test_metrics.json.
-  + main(): tham số --model, --shap, --out-dir (thư mục kết quả riêng, ví dụ report/rf).
-
-- src/predict.py
-  + build_arg_parser(): tham số --player-id / --input-csv / --set / --model / --output-csv.
-  + predict_players(): kiểm tra đủ cột đặc trưng, trả dự đoán theo Euro.
-  + apply_overrides(): sửa cột thô theo COT=GIA_TRI rồi tính lại đặc trưng bằng
-    PlayerFeatureEngineer (dự đoán "nếu như").
-  + main(): in bảng (triệu €) kèm cột split (train / test / new / custom).
+Mô tả chi tiết các lớp và phương thức: báo cáo, mục 6.
 
 
-10. QUY TẮC CHỐNG RÒ RỈ DỮ LIỆU
--------------------------------
-1. Không sửa tay data/raw/raw_players.csv. Mọi biến đổi làm bằng code, ghi ra
-   data/processed/.
-2. Chia trước khi fit: điền khuyết, chuẩn hóa, mã hóa nằm trong sklearn Pipeline /
-   ColumnTransformer và chỉ fit trên train (hoặc fold train).
-3. Dùng chung các tập chia cố định trong data/processed/splits/, không tự chia lại.
-   Tập test chỉ dùng để đánh giá cuối.
-4. Cấm các cột rò rỉ (FORBIDDEN_LEAKY_COLUMNS) và mọi cột dẫn xuất từ
-   market_value_eur.
-5. Học trên log1p(y) thì đổi ngược bằng expm1 trước khi tính MAE/RMSE/MAPE/R²
-   (TransformedTargetRegressor tự làm việc này).
-Cộng tác nhóm: nhánh develop/<tên>, gộp vào main qua Pull Request
-(xem docs/HANDOFF_GUIDE.md).
-
-
-11. NGUỒN DỮ LIỆU VÀ THƯ VIỆN BÊN THỨ BA
-----------------------------------------
+9. NGUỒN DỮ LIỆU VÀ THƯ VIỆN BÊN THỨ BA
+---------------------------------------
 - Dữ liệu: Transfermarkt (https://www.transfermarkt.com), tự thu thập phục vụ mục
   đích học thuật.
 - Thư viện: pandas, numpy, scipy, scikit-learn, xgboost, lightgbm, shap, matplotlib,
