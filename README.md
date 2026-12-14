@@ -2,7 +2,6 @@
 
 **Môn:** Nhập môn Học máy và Khai phá dữ liệu (IT3190) – Viện CNTT&TT (SOICT), Đại học Bách khoa Hà Nội.
 
-> `README.md` và `readme.txt` có nội dung giống hệt nhau (`readme.txt` là bản theo yêu cầu nộp bài). Hai file dùng mã hóa UTF-8.
 
 **Mục lục**
 1. Giới thiệu bài toán và kết quả
